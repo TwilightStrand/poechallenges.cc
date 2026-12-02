@@ -15,8 +15,11 @@ import {
 } from "@/lib/import-diff";
 import { leagueMatchKeys, resolveLeague } from "@/lib/league-routes";
 import { checkRateLimit, LIMITS, tooManyRequests } from "@/lib/rate-limit";
+import { readBodyWithLimit } from "@/lib/read-body";
 import { SITE_URL } from "@/lib/site-metadata";
 import { PlayerProgressSchema, parseImportPayload } from "@/schemas";
+
+const MAX_IMPORT_BYTES = 64 * 1024;
 
 const ALLOWED_ORIGINS = new Set([
 	"https://www.pathofexile.com",
@@ -97,9 +100,17 @@ export async function POST(request: NextRequest) {
 		return limited;
 	}
 
+	const text = await readBodyWithLimit(request, MAX_IMPORT_BYTES);
+	if (text === null) {
+		return NextResponse.json(
+			{ error: "Import is too large." },
+			{ status: 400, headers },
+		);
+	}
+
 	let body: unknown;
 	try {
-		body = await request.json();
+		body = JSON.parse(text);
 	} catch {
 		return NextResponse.json(
 			{ error: "Request body is not valid JSON." },
