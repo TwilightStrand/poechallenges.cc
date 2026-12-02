@@ -62,7 +62,6 @@ export const userProgress = pgTable(
 // Historical snapshots — append-only log of all progress states.
 // Enables future features: progress graphs, "completed on X" timestamps,
 // counter-over-time charts (e.g. Tyrannical Tiers), stats/streaks, etc.
-// Not queried by the UI yet — data capture only.
 export const progressSnapshots = pgTable(
 	"progress_snapshots",
 	{

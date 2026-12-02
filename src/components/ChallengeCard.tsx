@@ -20,6 +20,7 @@ interface ChallengeCardProps {
 	ninjaLeague?: string;
 	leagueId?: string;
 	isLoggedIn?: boolean;
+	firstCompletedAt?: string;
 }
 
 export function ChallengeCard({
@@ -33,6 +34,7 @@ export function ChallengeCard({
 	ninjaLeague,
 	leagueId,
 	isLoggedIn,
+	firstCompletedAt,
 }: ChallengeCardProps) {
 	const [expanded, setExpanded] = useState(false);
 	const [contentHeight, setContentHeight] = useState(0);
@@ -163,6 +165,7 @@ export function ChallengeCard({
 						ninjaLeague={ninjaLeague}
 						leagueId={leagueId}
 						isLoggedIn={isLoggedIn}
+						firstCompletedAt={isComplete ? firstCompletedAt : undefined}
 					/>
 				</div>
 			</div>

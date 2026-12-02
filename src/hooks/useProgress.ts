@@ -20,11 +20,20 @@ function findSubtaskTarget(
 		?.subtasks.find((s) => s.id === subtaskId)?.counterTarget;
 }
 
+function completionKey(progress: PlayerProgress): string {
+	return progress.challenges
+		.filter((c) => c.isComplete)
+		.map((c) => c.challengeId)
+		.sort((a, b) => a - b)
+		.join(",");
+}
+
 export function useProgress(league: League, isLoggedIn: boolean) {
 	const [progress, setProgress] = useState<PlayerProgress>(() =>
 		createDefaultProgress(league),
 	);
 	const [isLoaded, setIsLoaded] = useState(false);
+	const [savedCompletion, setSavedCompletion] = useState("");
 	const saveTimeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
 	// Load progress: from API if logged in, localStorage otherwise
@@ -73,9 +82,13 @@ export function useProgress(league: League, isLoggedIn: boolean) {
 							leagueId: newProgress.leagueId,
 							challengeData: newProgress,
 						}),
-					}).catch(() => {
-						// Silent fail — localStorage has the data
-					});
+					})
+						.then((response) => {
+							if (response.ok) setSavedCompletion(completionKey(newProgress));
+						})
+						.catch(() => {
+							// Silent fail — localStorage has the data
+						});
 				}
 			}, 300);
 		},
@@ -178,7 +191,11 @@ export function useProgress(league: League, isLoggedIn: boolean) {
 					leagueId: league.id,
 					challengeData: fresh,
 				}),
-			}).catch(() => {});
+			})
+				.then((response) => {
+					if (response.ok) setSavedCompletion(completionKey(fresh));
+				})
+				.catch(() => {});
 		}
 	}, [league, isLoggedIn]);
 
@@ -208,5 +225,6 @@ export function useProgress(league: League, isLoggedIn: boolean) {
 		resetAll,
 		completedCount,
 		getProgress,
+		savedCompletion,
 	};
 }

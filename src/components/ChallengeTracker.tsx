@@ -13,6 +13,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { type FilteredChallenge, useFilters } from "@/hooks/useFilters";
 import { useProgress } from "@/hooks/useProgress";
 import { importTarget, type LeagueOption } from "@/lib/league-routes";
+import { useProgressHistory } from "@/hooks/useProgressHistory";
 import type { ChallengeGuide, League, LeagueGuide } from "@/schemas";
 import { PlayerProgressSchema } from "@/schemas";
 import { BookmarkletInfo } from "./BookmarkletInfo";
@@ -70,7 +71,14 @@ export function ChallengeTracker({
 		importProgress,
 		completedCount,
 		getProgress,
+		savedCompletion,
 	} = useProgress(currentLeague, isLoggedIn);
+
+	const progressHistory = useProgressHistory(
+		currentLeague.id,
+		isLoggedIn,
+		savedCompletion,
+	);
 
 	const {
 		searchQuery,
@@ -178,6 +186,7 @@ export function ChallengeTracker({
 					completedCount={completedCount}
 					totalCount={currentLeague.challenges.length}
 					rewards={currentLeague.rewards}
+					history={progressHistory}
 				/>
 
 				<GuideCredit
@@ -213,6 +222,7 @@ export function ChallengeTracker({
 						ninjaLeague={currentLeague.ninjaLeague ?? currentLeague.name}
 						leagueId={currentLeague.id}
 						isLoggedIn={isLoggedIn}
+						firstCompletedAt={progressHistory?.firstCompletedAt}
 					/>
 				</div>
 

@@ -14,6 +14,7 @@ interface ChallengeListProps {
 	ninjaLeague?: string;
 	leagueId?: string;
 	isLoggedIn?: boolean;
+	firstCompletedAt?: Record<string, string>;
 }
 
 export function ChallengeList({
@@ -25,6 +26,7 @@ export function ChallengeList({
 	ninjaLeague,
 	leagueId,
 	isLoggedIn,
+	firstCompletedAt,
 }: ChallengeListProps) {
 	if (items.length === 0) {
 		return (
@@ -53,6 +55,7 @@ export function ChallengeList({
 					ninjaLeague={ninjaLeague}
 					leagueId={leagueId}
 					isLoggedIn={isLoggedIn}
+					firstCompletedAt={firstCompletedAt?.[String(item.challenge.id)]}
 				/>
 			))}
 		</div>
