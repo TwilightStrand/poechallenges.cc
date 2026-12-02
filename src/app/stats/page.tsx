@@ -9,11 +9,13 @@ import {
 	userProgress,
 	users,
 } from "@/db/schema";
+import { subpageMetadata } from "@/lib/site-metadata";
 
-export const metadata: Metadata = {
-	title: "Stats · PoE Challenge Tracker",
+export const metadata: Metadata = subpageMetadata({
+	title: "Stats",
 	description: "How many people track their challenges on poechallenges.cc",
-};
+	path: "/stats",
+});
 
 // The build has no database, so this can't be prerendered.
 export const dynamic = "force-dynamic";
@@ -114,8 +116,8 @@ export default async function StatsPage() {
 			</Link>
 			<h1 className="mt-4 font-heading text-3xl text-poe-gold-light">Stats</h1>
 			<p className="mt-2 text-poe-text-dim text-sm">
-				Counts of signed-in accounts only. Progress kept in your browser never
-				reaches the server, and the site has no analytics, so anyone who
+				Counts of signed-in accounts only. Progress kept in your browser is
+				never stored on the server, and the site has no analytics, so anyone who
 				doesn&apos;t log in isn&apos;t counted here. Updated every 10 minutes.
 			</p>
 
