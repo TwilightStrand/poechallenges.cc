@@ -1,13 +1,23 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import * as v from "valibot";
 import {
 	createDefaultProgress,
 	loadProgress,
 	recalculateChallenge,
 	saveProgress,
 } from "@/lib/progress-store";
-import type { ChallengeProgress, League, PlayerProgress } from "@/schemas";
+import {
+	type ChallengeProgress,
+	type League,
+	type PlayerProgress,
+	PlayerProgressSchema,
+} from "@/schemas";
+
+const ServerProgressSchema = v.object({
+	progress: v.nullish(PlayerProgressSchema),
+});
 
 function findSubtaskTarget(
 	league: League,
@@ -46,13 +56,13 @@ export function useProgress(league: League, isLoggedIn: boolean) {
 			};
 			fetch(`/api/progress?league=${encodeURIComponent(league.id)}`)
 				.then((r) => r.json())
-				.then((data) => {
-					if (data.progress) {
-						applyLoaded(data.progress as PlayerProgress);
-						// Also cache in localStorage as offline fallback
-						saveProgress(data.progress as PlayerProgress);
+				.then((data: unknown) => {
+					const parsed = v.safeParse(ServerProgressSchema, data);
+					const server = parsed.success ? parsed.output.progress : null;
+					if (server && server.leagueId === league.id) {
+						applyLoaded(server);
+						saveProgress(server);
 					} else {
-						// No server data, try localStorage
 						applyLoaded(loadProgress(league));
 					}
 				})
