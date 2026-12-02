@@ -377,12 +377,12 @@ export const ITEM_CATALOG: Record<string, CatalogEntry> = {
 	},
 	// The Bestiary beast that opens the Farrul fight.
 	Farrul: {
-		trade: { exchange: ["farrul-first-of-the-plains"] },
+		trade: { exchange: ["farric-tiger-alpha"] },
 		price: [
 			{
 				endpoint: "itemoverview",
 				type: "Beast",
-				name: "Farrul, First of the Plains",
+				name: "Farric Tiger Alpha",
 			},
 		],
 	},
