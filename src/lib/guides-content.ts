@@ -3,6 +3,7 @@ import path from "node:path";
 import * as v from "valibot";
 import {
 	type ChallengeGuide,
+	ChallengeGuideSchema,
 	type League,
 	type LeagueGuide,
 	LeagueGuideSchema,
@@ -25,7 +26,8 @@ function splitFrontmatter(raw: string) {
 	const lines = raw.split("\n");
 
 	if (lines[0]?.trim() !== "---") {
-		return { meta: {} as Record<string, string>, rest: raw };
+		const meta: Record<string, string> = {};
+		return { meta, rest: raw };
 	}
 
 	const end = lines.indexOf("---", 1);
@@ -149,7 +151,7 @@ export function parseLeagueGuide(
 			);
 		}
 
-		return {
+		const parsed = v.safeParse(ChallengeGuideSchema, {
 			challengeId,
 			difficulty,
 			...(category ? { category } : {}),
@@ -158,7 +160,15 @@ export function parseLeagueGuide(
 			...(calculator ? { calculator: parseCalculator(calculator) } : {}),
 			...(priceTable ? { priceTable } : {}),
 			...(videoUrl ? { videoUrl } : {}),
-		} as ChallengeGuide;
+		});
+		if (!parsed.success) {
+			const issue = parsed.issues[0];
+			const field = issue?.path?.map((item) => String(item.key)).join(".");
+			throw new Error(
+				`${leagueId}.md: "${section.heading}" has an invalid ${field ?? "field"}: ${issue?.message ?? "unknown problem"}`,
+			);
+		}
+		return [parsed.output];
 	});
 
 	const missing = league.challenges

@@ -1,5 +1,10 @@
+interface BodySource {
+	headers: Headers;
+	body: ReadableStream<Uint8Array> | null;
+}
+
 export async function readBodyWithLimit(
-	request: Request,
+	request: BodySource,
 	maxBytes: number,
 ): Promise<string | null> {
 	const declared = Number(request.headers.get("content-length"));

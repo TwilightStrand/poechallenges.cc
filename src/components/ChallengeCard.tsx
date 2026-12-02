@@ -149,6 +149,7 @@ export function ChallengeCard({
 							<DifficultyBadge
 								difficulty={guide.difficulty}
 								timeInvestment={guide.timeInvestment}
+								tappable
 							/>
 							{guide.category && <CategoryBadge category={guide.category} />}
 						</div>

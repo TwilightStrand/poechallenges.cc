@@ -1,13 +1,33 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import * as v from "valibot";
 import {
 	createDefaultProgress,
 	loadProgress,
 	recalculateChallenge,
 	saveProgress,
 } from "@/lib/progress-store";
-import type { ChallengeProgress, League, PlayerProgress } from "@/schemas";
+import {
+	type ChallengeProgress,
+	type League,
+	type PlayerProgress,
+	PlayerProgressSchema,
+} from "@/schemas";
+
+const ServerProgressSchema = v.object({
+	progress: v.nullish(PlayerProgressSchema),
+});
+
+function hasServerRow(data: unknown): boolean {
+	return (
+		typeof data === "object" &&
+		data !== null &&
+		"progress" in data &&
+		data.progress !== null &&
+		data.progress !== undefined
+	);
+}
 
 function findSubtaskTarget(
 	league: League,
@@ -35,9 +55,11 @@ export function useProgress(league: League, isLoggedIn: boolean) {
 	const [isLoaded, setIsLoaded] = useState(false);
 	const [savedCompletion, setSavedCompletion] = useState<string | null>(null);
 	const saveTimeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+	const serverRowUnreadable = useRef(false);
 
 	// Load progress: from API if logged in, localStorage otherwise
 	useEffect(() => {
+		serverRowUnreadable.current = false;
 		if (isLoggedIn) {
 			const applyLoaded = (loaded: PlayerProgress) => {
 				setProgress(loaded);
@@ -46,15 +68,21 @@ export function useProgress(league: League, isLoggedIn: boolean) {
 			};
 			fetch(`/api/progress?league=${encodeURIComponent(league.id)}`)
 				.then((r) => r.json())
-				.then((data) => {
-					if (data.progress) {
-						applyLoaded(data.progress as PlayerProgress);
-						// Also cache in localStorage as offline fallback
-						saveProgress(data.progress as PlayerProgress);
-					} else {
-						// No server data, try localStorage
-						applyLoaded(loadProgress(league));
+				.then((data: unknown) => {
+					const parsed = v.safeParse(ServerProgressSchema, data);
+					const server = parsed.success ? parsed.output.progress : null;
+					if (server && server.leagueId === league.id) {
+						applyLoaded(server);
+						saveProgress(server);
+						return;
 					}
+					if (hasServerRow(data)) {
+						serverRowUnreadable.current = true;
+						console.warn(
+							`Saved ${league.id} progress on the server couldn't be read; manual changes stay local until the next import.`,
+						);
+					}
+					applyLoaded(loadProgress(league));
 				})
 				.catch(() => {
 					// API failed, fall back to localStorage
@@ -76,8 +104,7 @@ export function useProgress(league: League, isLoggedIn: boolean) {
 				// Always save to localStorage (offline fallback)
 				saveProgress(newProgress);
 
-				// Also save to API if logged in
-				if (isLoggedIn) {
+				if (isLoggedIn && !serverRowUnreadable.current) {
 					fetch("/api/progress", {
 						method: "PUT",
 						headers: { "Content-Type": "application/json" },
@@ -177,6 +204,7 @@ export function useProgress(league: League, isLoggedIn: boolean) {
 
 	const importProgress = useCallback(
 		(incoming: PlayerProgress) => {
+			serverRowUnreadable.current = false;
 			updateProgress(() => incoming);
 		},
 		[updateProgress],
@@ -184,6 +212,7 @@ export function useProgress(league: League, isLoggedIn: boolean) {
 
 	const resetAll = useCallback(() => {
 		const fresh = createDefaultProgress(league);
+		serverRowUnreadable.current = false;
 		setProgress(fresh);
 		saveProgress(fresh);
 		if (isLoggedIn) {
