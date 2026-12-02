@@ -53,6 +53,7 @@ export function importShapeError(
 		return `${retry} (Found ${payload.challenges.length} of ${league.challenges.length} ${league.name} challenges.)`;
 	}
 	for (const [index, def] of league.challenges.entries()) {
+		if (def.subtasks.length === 0) continue;
 		const found = payload.challenges[index]?.subtasks.length ?? 0;
 		if (found !== def.subtasks.length) {
 			return `${retry} (${def.name} has ${found} subtasks on the page; the tracker expects ${def.subtasks.length}. If this keeps happening, the tracker's data for ${league.name} may be out of date.)`;
