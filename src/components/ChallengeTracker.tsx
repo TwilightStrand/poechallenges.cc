@@ -1,10 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+	type ReactNode,
+	useCallback,
+	useEffect,
+	useMemo,
+	useState,
+} from "react";
 import * as v from "valibot";
 import { useAuth } from "@/hooks/useAuth";
 import { type FilteredChallenge, useFilters } from "@/hooks/useFilters";
-import { useLeague } from "@/hooks/useLeague";
 import { useProgress } from "@/hooks/useProgress";
 import type { ChallengeGuide, League, LeagueGuide } from "@/schemas";
 import { PlayerProgressSchema } from "@/schemas";
@@ -18,24 +24,33 @@ import { Header } from "./Header";
 import { ImportModal } from "./ImportModal";
 import { OverallProgress } from "./OverallProgress";
 
+export interface LeagueOption {
+	id: string;
+	name: string;
+	href: string;
+}
+
 interface ChallengeTrackerProps {
-	leagues: Record<string, League>;
-	guides: Record<string, LeagueGuide>;
-	defaultLeagueId: string;
+	league: League;
+	guide?: LeagueGuide;
+	leagueOptions: LeagueOption[];
+	fallback: ReactNode;
 }
 
 export function ChallengeTracker({
-	leagues,
-	guides,
-	defaultLeagueId,
+	league: currentLeague,
+	guide: currentGuide,
+	leagueOptions,
+	fallback,
 }: ChallengeTrackerProps) {
-	const {
-		currentLeagueId,
-		currentLeague,
-		currentGuide,
-		setLeague,
-		availableLeagues,
-	} = useLeague(leagues, guides, defaultLeagueId);
+	const router = useRouter();
+	const setLeague = useCallback(
+		(id: string) => {
+			const option = leagueOptions.find((o) => o.id === id);
+			if (option) router.push(option.href);
+		},
+		[leagueOptions, router],
+	);
 
 	const { user, isLoggedIn, loginGithub, loginPoe, loginDev, logout } =
 		useAuth();
@@ -120,21 +135,15 @@ export function ChallengeTracker({
 	}, []);
 
 	if (!isLoaded) {
-		return (
-			<div className="flex min-h-screen items-center justify-center">
-				<div className="font-heading text-poe-gold-light text-xl">
-					Loading...
-				</div>
-			</div>
-		);
+		return fallback;
 	}
 
 	return (
 		<main className="mx-auto max-w-4xl px-4 py-8">
 			<div className={`${styles.panel} rounded-lg overflow-hidden`}>
 				<Header
-					currentLeagueId={currentLeagueId}
-					leagues={availableLeagues}
+					league={currentLeague}
+					leagues={leagueOptions}
 					onLeagueChange={setLeague}
 					user={user}
 					onLoginGithub={loginGithub}

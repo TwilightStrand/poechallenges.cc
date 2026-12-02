@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import type { League } from "@/schemas";
 import styles from "./Header.module.css";
+import { LeagueTitle } from "./LeagueTitle";
 
 interface User {
 	id: number;
@@ -10,7 +12,7 @@ interface User {
 }
 
 interface HeaderProps {
-	currentLeagueId: string;
+	league: League;
 	leagues: { id: string; name: string }[];
 	onLeagueChange: (id: string) => void;
 	user: User | null;
@@ -21,7 +23,7 @@ interface HeaderProps {
 }
 
 export function Header({
-	currentLeagueId,
+	league,
 	leagues,
 	onLeagueChange,
 	user,
@@ -39,21 +41,12 @@ export function Header({
 			className={`${styles.header} px-4 py-4 sm:px-6 sm:py-5 rounded-t-lg`}
 		>
 			<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-				<div className="text-center sm:text-left">
-					<h1
-						className={`${styles.titleGlow} font-heading text-xl sm:text-2xl tracking-wider text-poe-gold-light uppercase leading-tight`}
-					>
-						Challenge Tracker
-					</h1>
-					<p className="-mt-0.5 text-[9px] sm:text-[10px] tracking-wider text-poe-text-dim font-heading">
-						for Path of Exile
-					</p>
-				</div>
+				<LeagueTitle league={league} />
 
 				<div className="flex items-center gap-2 sm:gap-3">
 					{/* League selector */}
 					<select
-						value={currentLeagueId}
+						value={league.id}
 						aria-label="Select league"
 						onChange={(e) => onLeagueChange(e.target.value)}
 						className="

@@ -1,7 +1,7 @@
 import { count, countDistinct, gte, sql } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { leagues } from "@/data/leagues";
+import { defaultLeague, leagues } from "@/data/leagues";
 import { getDb } from "@/db";
 import {
 	progressSnapshots,
@@ -9,6 +9,7 @@ import {
 	userProgress,
 	users,
 } from "@/db/schema";
+import { leaguePath } from "@/lib/league-routes";
 import { subpageMetadata } from "@/lib/site-metadata";
 
 export const metadata: Metadata = subpageMetadata({
@@ -109,7 +110,7 @@ export default async function StatsPage() {
 	return (
 		<main className="mx-auto max-w-4xl px-4 py-8 text-poe-text">
 			<Link
-				href="/"
+				href={leaguePath(defaultLeague)}
 				className="text-poe-gold text-sm transition-colors hover:text-poe-gold-bright"
 			>
 				&larr; Back to the tracker

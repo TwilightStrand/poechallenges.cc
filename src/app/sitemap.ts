@@ -1,14 +1,27 @@
 import type { MetadataRoute } from "next";
+import { defaultLeague, leaguesNewestFirst } from "@/data/leagues";
+import { leaguePath } from "@/lib/league-routes";
 import { SITE_URL } from "@/lib/site-metadata";
 
 export default function sitemap(): MetadataRoute.Sitemap {
+	const leagueEntries: MetadataRoute.Sitemap = leaguesNewestFirst().map(
+		(league) =>
+			league.id === defaultLeague.id
+				? {
+						url: `${SITE_URL}${leaguePath(league)}`,
+						lastModified: new Date(),
+						changeFrequency: "weekly",
+						priority: 1,
+					}
+				: {
+						url: `${SITE_URL}${leaguePath(league)}`,
+						changeFrequency: "yearly",
+						priority: 0.6,
+					},
+	);
+
 	return [
-		{
-			url: SITE_URL,
-			lastModified: new Date(),
-			changeFrequency: "weekly",
-			priority: 1,
-		},
+		...leagueEntries,
 		{
 			url: `${SITE_URL}/about`,
 			changeFrequency: "monthly",

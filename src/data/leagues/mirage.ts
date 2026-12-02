@@ -2,6 +2,7 @@ import type { League } from "@/schemas";
 
 export const mirageLeague: League = {
 	id: "mirage",
+	game: "poe1",
 	name: "Mirage",
 	version: "3.28",
 	startDate: "2026-03-07",

@@ -3,6 +3,8 @@ export {
 	ChallengeSchema,
 	type ChallengeType,
 	ChallengeTypeSchema,
+	type Game,
+	GameSchema,
 	type League,
 	LeagueSchema,
 	type Reward,

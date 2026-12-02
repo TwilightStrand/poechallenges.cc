@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Fragment } from "react";
 import { Footer } from "@/components/Footer";
-import { defaultLeagueId, leagues } from "@/data/leagues";
+import { defaultLeague, leaguesNewestFirst } from "@/data/leagues";
+import { leaguePath } from "@/lib/league-routes";
 import { subpageMetadata } from "@/lib/site-metadata";
 
 export const metadata: Metadata = subpageMetadata({
@@ -14,15 +16,15 @@ export const metadata: Metadata = subpageMetadata({
 const linkClass = "text-poe-gold transition-colors hover:text-poe-gold-bright";
 
 export default function AboutPage() {
-	const current = leagues[defaultLeagueId];
-	const past = Object.values(leagues)
-		.filter((league) => league.id !== defaultLeagueId)
-		.sort((a, b) => b.startDate.localeCompare(a.startDate));
+	const current = defaultLeague;
+	const past = leaguesNewestFirst().filter(
+		(league) => league.id !== current.id,
+	);
 
 	return (
 		<>
 			<main className="mx-auto max-w-3xl px-4 py-8 text-poe-text">
-				<Link href="/" className={`${linkClass} text-sm`}>
+				<Link href={leaguePath(current)} className={`${linkClass} text-sm`}>
 					&larr; Back to the tracker
 				</Link>
 				<h1 className="mt-4 font-heading text-3xl text-poe-gold-light">
@@ -39,18 +41,24 @@ export default function AboutPage() {
 					<h2 className="pt-2 font-heading text-poe-gold-light text-xl">
 						Leagues
 					</h2>
-					{current && (
-						<p>
-							Current league: <strong>{current.name}</strong> ({current.version}
-							), {current.challenges.length} challenges.
-						</p>
-					)}
+					<p>
+						Current league:{" "}
+						<Link href={leaguePath(current)} className={linkClass}>
+							<strong>{current.name}</strong> ({current.version})
+						</Link>
+						, {current.challenges.length} challenges.
+					</p>
 					{past.length > 0 && (
 						<p>
 							Earlier leagues:{" "}
-							{past
-								.map((league) => `${league.name} (${league.version})`)
-								.join(", ")}
+							{past.map((league, index) => (
+								<Fragment key={league.id}>
+									{index > 0 && ", "}
+									<Link href={leaguePath(league)} className={linkClass}>
+										{league.name} ({league.version})
+									</Link>
+								</Fragment>
+							))}
 							.
 						</p>
 					)}

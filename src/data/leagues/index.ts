@@ -17,4 +17,16 @@ export const leagues: Record<string, League> = {
 	[settlersLeague.id]: settlersLeague,
 };
 
-export const defaultLeagueId = covensLeague.id;
+export const defaultLeague = covensLeague;
+export const defaultLeagueId = defaultLeague.id;
+
+export function findLeague(game: string, leagueId: string): League | undefined {
+	const league = leagues[leagueId];
+	return league?.game === game ? league : undefined;
+}
+
+export function leaguesNewestFirst(): League[] {
+	return Object.values(leagues).sort((a, b) =>
+		b.startDate.localeCompare(a.startDate),
+	);
+}
