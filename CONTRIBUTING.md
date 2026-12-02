@@ -45,6 +45,7 @@ Each section needs two required fields directly under the heading:
 | `category` | yes | `early-game`, `mapping`, `endgame`, `bossing`, `crafting`, `league-mechanics`, `grind` |
 | `timeInvestment` | no | `minimal`, `short`, `moderate`, `long`, `extreme` |
 | `calculator` | no | `Label=divisor,Label=divisor` |
+| `priceTable` | no | poe.ninja exchange category, e.g. `Thread`. Lists every item in it cheapest first with trade links. Allowed values are in `PriceTableCategorySchema` in `src/schemas/guide.ts`; a new one must also be in `ALLOWED_TYPES` in `src/app/api/prices/route.ts` |
 | `videoUrl` | no | YouTube or similar link |
 
 `difficulty` is how hard the content is for your build. `timeInvestment` is how long it takes even if it's easy. Only add `timeInvestment` when it diverges from difficulty (e.g. Modified Maps is easy but extreme time).

@@ -45,6 +45,7 @@ const ALLOWED_TYPES = [
 	"Astrolabe",
 	"DeliriumOrb",
 	"Viscera",
+	"Thread",
 ];
 
 export async function GET(request: NextRequest) {
@@ -129,6 +130,8 @@ function normalizeExchange(data: ExchangePayload) {
 
 		return [
 			{
+				// poe.ninja's exchange ids are the trade site's static ids.
+				id: item.id,
 				currencyTypeName: item.name,
 				chaosEquivalent: line.primaryValue,
 				icon: item.image ? `https://poe.ninja${item.image}` : undefined,

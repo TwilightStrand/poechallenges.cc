@@ -10,6 +10,7 @@ export interface PriceInfo {
 }
 
 interface NinjaLine {
+	id?: string;
 	currencyTypeName?: string;
 	name?: string;
 	chaosEquivalent?: number;
@@ -273,4 +274,26 @@ export function findCheapestCombination(
 		.sort((a, b) => a.price.totalCost - b.price.totalCost);
 
 	return uncompleted.slice(0, remaining);
+}
+
+export interface CategoryPrice {
+	name: string;
+	chaos: number;
+	tradeId?: string;
+}
+
+// Every priced item in one exchange category, cheapest first.
+export async function fetchCategoryPrices(
+	league: string,
+	type: string,
+): Promise<CategoryPrice[]> {
+	const lines = await fetchNinja(league, "exchange", type);
+	return lines
+		.flatMap((line) => {
+			const name = line.currencyTypeName ?? line.name;
+			const chaos = line.chaosEquivalent ?? line.chaosValue ?? 0;
+			if (!name || chaos <= 0) return [];
+			return [{ name, chaos, tradeId: line.id }];
+		})
+		.sort((a, b) => a.chaos - b.chaos);
 }

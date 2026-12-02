@@ -15,6 +15,7 @@ import type {
 	ChallengeProgress,
 	SubtaskProgress,
 } from "@/schemas";
+import { CategoryPriceTable } from "./CategoryPriceTable";
 import styles from "./ChallengeDetail.module.css";
 import { CounterInput } from "./CounterInput";
 import { SubtaskItem } from "./SubtaskItem";
@@ -292,6 +293,19 @@ export function ChallengeDetail({
 							{guide.tips}
 						</Markdown>
 					</div>
+					{guide.priceTable && (
+						<div className="mt-3">
+							<CategoryPriceTable
+								league={tradeLeague}
+								category={guide.priceTable}
+								remaining={
+									challenge.type === "counter"
+										? challenge.required - progress.completed
+										: undefined
+								}
+							/>
+						</div>
+					)}
 					{guide.videoUrl && (
 						<a
 							href={guide.videoUrl}

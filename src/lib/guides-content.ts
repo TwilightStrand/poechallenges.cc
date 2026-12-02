@@ -133,8 +133,14 @@ export function parseLeagueGuide(
 			return [];
 		}
 
-		const { difficulty, category, timeInvestment, calculator, videoUrl } =
-			section.meta;
+		const {
+			difficulty,
+			category,
+			timeInvestment,
+			calculator,
+			priceTable,
+			videoUrl,
+		} = section.meta;
 		// Category and time can come later: a rating alone is already useful
 		// for sorting, and the badge falls back to a time estimate from it.
 		if (!difficulty) {
@@ -150,6 +156,7 @@ export function parseLeagueGuide(
 			...(timeInvestment ? { timeInvestment } : {}),
 			tips: section.body,
 			...(calculator ? { calculator: parseCalculator(calculator) } : {}),
+			...(priceTable ? { priceTable } : {}),
 			...(videoUrl ? { videoUrl } : {}),
 		} as ChallengeGuide;
 	});

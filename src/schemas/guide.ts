@@ -36,6 +36,24 @@ const CalculatorBreakdownSchema = v.object({
 	divisor: v.pipe(v.number(), v.minValue(1)),
 });
 
+// poe.ninja categories confirmed to work with its exchange endpoint, which is
+// what the price table reads, and whose ids match the trade site's. Stash-only
+// categories (Unique*, Incubator) come back empty there, so a guide naming one
+// fails the build instead of rendering an empty table.
+const PriceTableCategorySchema = v.picklist([
+	"Astrolabe",
+	"Currency",
+	"DeliriumOrb",
+	"Essence",
+	"Fossil",
+	"Fragment",
+	"Oil",
+	"Omen",
+	"Runegraft",
+	"Tattoo",
+	"Thread",
+]);
+
 const ChallengeGuideSchema = v.object({
 	challengeId: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(40)),
 	difficulty: DifficultySchema,
@@ -44,6 +62,9 @@ const ChallengeGuideSchema = v.object({
 	tips: v.string(), // markdown content
 	videoUrl: v.optional(v.pipe(v.string(), v.url())),
 	calculator: v.optional(v.array(CalculatorBreakdownSchema)),
+	// Listed cheapest first, for challenges where any member of a family counts
+	// and price is the choice.
+	priceTable: v.optional(PriceTableCategorySchema),
 });
 
 const LeagueGuideSchema = v.object({
