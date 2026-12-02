@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 // Injected at build time by the Dockerfile. "dev" locally, since there is no
 // .git in the image and nothing stamps a local `next dev`.
 const gitSha = process.env.NEXT_PUBLIC_GIT_SHA ?? "dev";
@@ -35,12 +37,19 @@ export function Footer() {
 					AKJ.IO
 				</a>{" "}
 				&middot;{" "}
-				<a
+				<Link
+					href="/about"
+					className="text-poe-gold transition-colors hover:text-poe-gold-bright"
+				>
+					About
+				</Link>{" "}
+				&middot;{" "}
+				<Link
 					href="/stats"
 					className="text-poe-gold transition-colors hover:text-poe-gold-bright"
 				>
 					Stats
-				</a>
+				</Link>
 			</p>
 			<p className="text-poe-text-muted">
 				{shortSha === "dev" ? (
