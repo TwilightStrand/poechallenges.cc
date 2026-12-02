@@ -150,8 +150,10 @@ Skip Hall of Grandmasters and Doryani's Machinarium. For The Vinktar Square, ven
 
 ## Tangled Threads
 difficulty: easy
+calculator: maps with 3 types (24 Threads)=24, maps with 1 type (8 Threads)=8
+priceTable: Thread
 
-Every applied Thread counts: roughly 42 maps at max Threads, 125 at minimum. Overlaps with Woven Wonders and Grand Goal Grind.
+Every applied Thread counts when the map is completed, and the Thread encounters don't need to be done. A map takes up to 8 Threads of each type, so buy the three cheapest types, apply 8 of each and rush the boss: roughly 42 maps at max Threads, 125 with one type. Overlaps with Woven Wonders and Grand Goal Grind.
 
 ## Complicit Corruption
 difficulty: easy
