@@ -479,6 +479,13 @@ export const ITEM_CATALOG: Record<string, CatalogEntry> = {
 			{ endpoint: "exchange", type: "Currency", name: "Warlord's Exalted Orb" },
 		],
 	},
+	// A Hivebrain Gland opens the Tul and Esh fight.
+	"It That Was Tul and It That Was Esh": {
+		trade: { exchange: ["hivebrain-gland"] },
+		price: [
+			{ endpoint: "exchange", type: "Fragment", name: "Hivebrain Gland" },
+		],
+	},
 	Izaro: {
 		trade: { exchange: ["offer-dedication"] },
 		price: [
