@@ -11,7 +11,7 @@ import {
 	leaguesNewestFirst,
 } from "@/data/leagues";
 import { loadGuides } from "@/lib/guides-content";
-import { gameNames, leaguePath } from "@/lib/league-routes";
+import { gameNames, leagueMatchKeys, leaguePath } from "@/lib/league-routes";
 import { subpageMetadata } from "@/lib/site-metadata";
 
 interface LeagueParams {
@@ -58,6 +58,7 @@ export default async function LeaguePage({ params }: LeaguePageProps) {
 		id: l.id,
 		name: `${l.name} (${l.version})`,
 		href: leaguePath(l),
+		matchKeys: leagueMatchKeys(l),
 	}));
 
 	return (

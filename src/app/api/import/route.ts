@@ -2,6 +2,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 import * as v from "valibot";
+import { leagues } from "@/data/leagues";
 import { getDb } from "@/db";
 import { progressSnapshots, userProgress } from "@/db/schema";
 import { SESSION_COOKIE_NAME, validateSession } from "@/lib/auth";
@@ -10,6 +11,7 @@ import {
 	formatImportSummary,
 	payloadToProgress,
 } from "@/lib/import-diff";
+import { leagueMatchKeys, resolveLeague } from "@/lib/league-routes";
 import { checkRateLimit, LIMITS, tooManyRequests } from "@/lib/rate-limit";
 import { SITE_URL } from "@/lib/site-metadata";
 import { PlayerProgressSchema, parseImportPayload } from "@/schemas";
@@ -19,6 +21,11 @@ const ALLOWED_ORIGINS = new Set([
 	"https://pathofexile.com",
 	new URL(SITE_URL).origin,
 ]);
+
+const LEAGUE_CANDIDATES = Object.values(leagues).map((league) => ({
+	id: league.id,
+	matchKeys: leagueMatchKeys(league),
+}));
 
 const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1"]);
 
@@ -99,7 +106,16 @@ export async function POST(request: NextRequest) {
 			{ status: 400, headers },
 		);
 	}
-	const payload = parsed.payload;
+	const league = resolveLeague(parsed.payload.leagueId, LEAGUE_CANDIDATES);
+	if (!league) {
+		return NextResponse.json(
+			{
+				error: `The tracker has no data for league "${parsed.payload.leagueId}". Only leagues listed on the tracker can be imported.`,
+			},
+			{ status: 400, headers },
+		);
+	}
+	const payload = { ...parsed.payload, leagueId: league.id };
 
 	const db = getDb();
 	const [storedRow] = await db
