@@ -12,6 +12,7 @@ import * as v from "valibot";
 import { useAuth } from "@/hooks/useAuth";
 import { type FilteredChallenge, useFilters } from "@/hooks/useFilters";
 import { useProgress } from "@/hooks/useProgress";
+import { useProgressHistory } from "@/hooks/useProgressHistory";
 import {
 	applyImport,
 	computeImportDiff,
@@ -19,7 +20,6 @@ import {
 	importShapeError,
 } from "@/lib/import-diff";
 import { importTarget, type LeagueOption } from "@/lib/league-routes";
-import { useProgressHistory } from "@/hooks/useProgressHistory";
 import type {
 	ChallengeGuide,
 	ImportParseResult,
@@ -30,6 +30,7 @@ import { PlayerProgressSchema, parseImportPayload } from "@/schemas";
 import { BookmarkletInfo } from "./BookmarkletInfo";
 import { ChallengeList } from "./ChallengeList";
 import styles from "./ChallengeTracker.module.css";
+import { EmptyChallengeList } from "./EmptyChallengeList";
 import { FilterBar } from "./FilterBar";
 import { Footer } from "./Footer";
 import { GuideCredit } from "./GuideCredit";
@@ -256,6 +257,17 @@ export function ChallengeTracker({
 						leagueId={currentLeague.id}
 						isLoggedIn={isLoggedIn}
 						firstCompletedAt={progressHistory?.firstCompletedAt}
+						emptyState={
+							<EmptyChallengeList
+								leagueName={currentLeague.name}
+								totalCount={currentLeague.challenges.length}
+								completedCount={completedCount}
+								searchQuery={searchQuery}
+								showCompleted={showCompleted}
+								onShowCompleted={toggleCompleted}
+								onClearSearch={() => setSearchQuery("")}
+							/>
+						}
 					/>
 				</div>
 
@@ -263,21 +275,6 @@ export function ChallengeTracker({
 
 				<Footer />
 			</div>
-
-			{filteredChallenges.length === 0 && (
-				<div className="mt-12 text-center text-poe-text-dim">
-					<p className="text-lg">No challenges match your filters.</p>
-					{!showCompleted && (
-						<button
-							type="button"
-							onClick={toggleCompleted}
-							className="mt-2 text-poe-gold underline hover:text-poe-gold-bright"
-						>
-							Show completed challenges
-						</button>
-					)}
-				</div>
-			)}
 
 			{importResult && (
 				<ImportModal
