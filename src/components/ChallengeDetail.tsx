@@ -20,6 +20,12 @@ import styles from "./ChallengeDetail.module.css";
 import { CounterInput } from "./CounterInput";
 import { SubtaskItem } from "./SubtaskItem";
 
+const completedDate = new Intl.DateTimeFormat(undefined, {
+	day: "numeric",
+	month: "short",
+	year: "numeric",
+});
+
 interface ChallengeDetailProps {
 	challenge: Challenge;
 	guide?: ChallengeGuide;
@@ -31,6 +37,7 @@ interface ChallengeDetailProps {
 	ninjaLeague?: string;
 	leagueId?: string;
 	isLoggedIn?: boolean;
+	firstCompletedAt?: string;
 }
 
 function findSubtaskProgress(
@@ -56,6 +63,7 @@ export function ChallengeDetail({
 	ninjaLeague,
 	leagueId = "mirage",
 	isLoggedIn = false,
+	firstCompletedAt,
 }: ChallengeDetailProps) {
 	// poe.ninja and the trade site both use the short league id ("Covens"),
 	// not the display name ("Covens of Umbra").
@@ -173,6 +181,15 @@ export function ChallengeDetail({
 			{challenge.description && (
 				<p className={`${styles.description} text-sm leading-relaxed`}>
 					{challenge.description}
+				</p>
+			)}
+
+			{firstCompletedAt && (
+				<p className="text-[11px] text-poe-text-dim">
+					First synced complete{" "}
+					<time dateTime={firstCompletedAt}>
+						{completedDate.format(new Date(firstCompletedAt))}
+					</time>
 				</p>
 			)}
 

@@ -1,9 +1,12 @@
 import type { Reward } from "@/schemas";
+import type { ProgressHistory } from "@/schemas/history";
+import { ProgressTimeline } from "./ProgressTimeline";
 
 interface OverallProgressProps {
 	completedCount: number;
 	totalCount: number;
 	rewards: Reward[];
+	history?: ProgressHistory | null;
 }
 
 const rewardTypeLabel: Record<Reward["type"], string> = {
@@ -42,6 +45,7 @@ export function OverallProgress({
 	completedCount,
 	totalCount,
 	rewards,
+	history,
 }: OverallProgressProps) {
 	const rewardMap = new Map<number, Reward>();
 	for (const r of rewards) rewardMap.set(r.at, r);
@@ -133,6 +137,14 @@ export function OverallProgress({
 					);
 				})}
 			</div>
+
+			{history && (
+				<ProgressTimeline
+					history={history}
+					totalCount={totalCount}
+					rewards={rewards}
+				/>
+			)}
 		</div>
 	);
 }

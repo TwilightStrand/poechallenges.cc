@@ -20,33 +20,46 @@ function findSubtaskTarget(
 		?.subtasks.find((s) => s.id === subtaskId)?.counterTarget;
 }
 
+function completionKey(progress: PlayerProgress): string {
+	const completed = progress.challenges
+		.filter((c) => c.isComplete)
+		.map((c) => c.challengeId)
+		.sort((a, b) => a - b)
+		.join(",");
+	return `${progress.leagueId}:${completed}`;
+}
+
 export function useProgress(league: League, isLoggedIn: boolean) {
 	const [progress, setProgress] = useState<PlayerProgress>(() =>
 		createDefaultProgress(league),
 	);
 	const [isLoaded, setIsLoaded] = useState(false);
+	const [savedCompletion, setSavedCompletion] = useState<string | null>(null);
 	const saveTimeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
 	// Load progress: from API if logged in, localStorage otherwise
 	useEffect(() => {
 		if (isLoggedIn) {
+			const applyLoaded = (loaded: PlayerProgress) => {
+				setProgress(loaded);
+				setSavedCompletion(completionKey(loaded));
+				setIsLoaded(true);
+			};
 			fetch(`/api/progress?league=${encodeURIComponent(league.id)}`)
 				.then((r) => r.json())
 				.then((data) => {
 					if (data.progress) {
-						setProgress(data.progress as PlayerProgress);
+						applyLoaded(data.progress as PlayerProgress);
 						// Also cache in localStorage as offline fallback
 						saveProgress(data.progress as PlayerProgress);
 					} else {
 						// No server data, try localStorage
-						setProgress(loadProgress(league));
+						applyLoaded(loadProgress(league));
 					}
-					setIsLoaded(true);
 				})
 				.catch(() => {
 					// API failed, fall back to localStorage
-					setProgress(loadProgress(league));
-					setIsLoaded(true);
+					applyLoaded(loadProgress(league));
 				});
 		} else {
 			setProgress(loadProgress(league));
@@ -73,9 +86,13 @@ export function useProgress(league: League, isLoggedIn: boolean) {
 							leagueId: newProgress.leagueId,
 							challengeData: newProgress,
 						}),
-					}).catch(() => {
-						// Silent fail — localStorage has the data
-					});
+					})
+						.then((response) => {
+							if (response.ok) setSavedCompletion(completionKey(newProgress));
+						})
+						.catch(() => {
+							// Silent fail — localStorage has the data
+						});
 				}
 			}, 300);
 		},
@@ -178,7 +195,11 @@ export function useProgress(league: League, isLoggedIn: boolean) {
 					leagueId: league.id,
 					challengeData: fresh,
 				}),
-			}).catch(() => {});
+			})
+				.then((response) => {
+					if (response.ok) setSavedCompletion(completionKey(fresh));
+				})
+				.catch(() => {});
 		}
 	}, [league, isLoggedIn]);
 
@@ -208,5 +229,6 @@ export function useProgress(league: League, isLoggedIn: boolean) {
 		resetAll,
 		completedCount,
 		getProgress,
+		savedCompletion,
 	};
 }

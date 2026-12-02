@@ -39,7 +39,8 @@ Always use `status: { option: "securable" }` — instant buyout only. "online" h
 
 ## Progress History
 `progress_snapshots` table captures full state on every save (debounced 300ms).
-Source: `"manual"` (app toggle) or `"import"` (bookmarklet sync). No UI yet.
+Source: `"manual"` (app toggle) or `"import"` (bookmarklet sync).
+`/api/progress/history` summarizes them server-side for the progress graph (OverallProgress) and the "first synced complete" date in ChallengeDetail.
 Resolution for graphs = user's sync frequency.
 
 ## Auth

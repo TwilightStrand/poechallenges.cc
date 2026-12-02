@@ -25,6 +25,7 @@ export const LIMITS = {
 	prices: { limit: 600, windowMs: 60_000 },
 	// Writes. Keyed by session, so one account cannot spend another's budget.
 	write: { limit: 120, windowMs: 60_000 },
+	history: { limit: 60, windowMs: 60_000 },
 } satisfies Record<string, RateLimit>;
 
 export interface RateLimitResult {
