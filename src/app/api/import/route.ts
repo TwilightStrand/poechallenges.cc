@@ -7,9 +7,11 @@ import { getDb } from "@/db";
 import { progressSnapshots, userProgress } from "@/db/schema";
 import { SESSION_COOKIE_NAME, validateSession } from "@/lib/auth";
 import {
+	applyImport,
 	computeImportDiff,
 	formatImportSummary,
-	payloadToProgress,
+	type ImportBaseline,
+	importShapeError,
 } from "@/lib/import-diff";
 import { leagueMatchKeys, resolveLeague } from "@/lib/league-routes";
 import { checkRateLimit, LIMITS, tooManyRequests } from "@/lib/rate-limit";
@@ -23,7 +25,7 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 
 const LEAGUE_CANDIDATES = Object.values(leagues).map((league) => ({
-	id: league.id,
+	league,
 	matchKeys: leagueMatchKeys(league),
 }));
 
@@ -87,7 +89,13 @@ export async function POST(request: NextRequest) {
 	}
 
 	const rate = checkRateLimit(`write:${session.session.id}`, LIMITS.write);
-	if (!rate.allowed) return tooManyRequests(rate);
+	if (!rate.allowed) {
+		const limited = tooManyRequests(rate);
+		for (const [name, value] of Object.entries(headers)) {
+			limited.headers.set(name, value);
+		}
+		return limited;
+	}
 
 	let body: unknown;
 	try {
@@ -106,8 +114,8 @@ export async function POST(request: NextRequest) {
 			{ status: 400, headers },
 		);
 	}
-	const league = resolveLeague(parsed.payload.leagueId, LEAGUE_CANDIDATES);
-	if (!league) {
+	const match = resolveLeague(parsed.payload.leagueId, LEAGUE_CANDIDATES);
+	if (!match) {
 		return NextResponse.json(
 			{
 				error: `The tracker has no data for league "${parsed.payload.leagueId}". Only leagues listed on the tracker can be imported.`,
@@ -115,7 +123,12 @@ export async function POST(request: NextRequest) {
 			{ status: 400, headers },
 		);
 	}
-	const payload = { ...parsed.payload, leagueId: league.id };
+	const league = match.league;
+	const payload = parsed.payload;
+	const shapeError = importShapeError(payload, league);
+	if (shapeError) {
+		return NextResponse.json({ error: shapeError }, { status: 400, headers });
+	}
 
 	const db = getDb();
 	const [storedRow] = await db
@@ -124,7 +137,7 @@ export async function POST(request: NextRequest) {
 		.where(
 			and(
 				eq(userProgress.userId, session.user.id),
-				eq(userProgress.leagueId, payload.leagueId),
+				eq(userProgress.leagueId, league.id),
 			),
 		)
 		.limit(1);
@@ -135,7 +148,7 @@ export async function POST(request: NextRequest) {
 		.where(
 			and(
 				eq(progressSnapshots.userId, session.user.id),
-				eq(progressSnapshots.leagueId, payload.leagueId),
+				eq(progressSnapshots.leagueId, league.id),
 				eq(progressSnapshots.source, "import"),
 			),
 		)
@@ -145,24 +158,25 @@ export async function POST(request: NextRequest) {
 	const stored = storedRow
 		? v.safeParse(PlayerProgressSchema, storedRow.challengeData)
 		: null;
-	const previous = stored?.success ? stored.output : null;
+	const baseline: ImportBaseline = !stored
+		? { kind: "none" }
+		: stored.success
+			? { kind: "stored", progress: stored.output }
+			: { kind: "unreadable" };
 	const previousSync = lastImport?.createdAt.toISOString() ?? null;
 
 	const now = new Date();
-	const progressData = payloadToProgress(
-		{
-			...payload,
-			accountName: payload.accountName || session.user.displayName,
-		},
-		now.toISOString(),
-	);
-	const diff = computeImportDiff(previous, payload);
+	const progressData = applyImport(payload, league, {
+		fallbackAccountName: session.user.displayName,
+		lastSynced: now.toISOString(),
+	});
+	const diff = computeImportDiff(baseline, progressData, league);
 
 	await db
 		.insert(userProgress)
 		.values({
 			userId: session.user.id,
-			leagueId: payload.leagueId,
+			leagueId: league.id,
 			challengeData: progressData,
 			lastSynced: now,
 		})
@@ -176,7 +190,7 @@ export async function POST(request: NextRequest) {
 
 	await db.insert(progressSnapshots).values({
 		userId: session.user.id,
-		leagueId: payload.leagueId,
+		leagueId: league.id,
 		challengeData: progressData,
 		completedCount: diff.completedAfter,
 		source: "import",

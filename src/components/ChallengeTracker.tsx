@@ -8,10 +8,16 @@ import {
 	useMemo,
 	useState,
 } from "react";
+import * as v from "valibot";
 import { useAuth } from "@/hooks/useAuth";
 import { type FilteredChallenge, useFilters } from "@/hooks/useFilters";
 import { useProgress } from "@/hooks/useProgress";
-import { payloadToProgress } from "@/lib/import-diff";
+import {
+	applyImport,
+	computeImportDiff,
+	type ImportBaseline,
+	importShapeError,
+} from "@/lib/import-diff";
 import { importTarget, type LeagueOption } from "@/lib/league-routes";
 import { useProgressHistory } from "@/hooks/useProgressHistory";
 import type {
@@ -20,7 +26,7 @@ import type {
 	League,
 	LeagueGuide,
 } from "@/schemas";
-import { parseImportPayload } from "@/schemas";
+import { PlayerProgressSchema, parseImportPayload } from "@/schemas";
 import { BookmarkletInfo } from "./BookmarkletInfo";
 import { ChallengeList } from "./ChallengeList";
 import styles from "./ChallengeTracker.module.css";
@@ -140,17 +146,13 @@ export function ChallengeTracker({
 				router.replace(`${target.href}${hash}`);
 				return;
 			}
-			parsed =
+			const shapeError =
 				target.kind === "current"
-					? {
-							ok: true,
-							payload: { ...parsed.payload, leagueId: currentLeague.id },
-						}
-					: {
-							ok: false,
-							outdated: false,
-							error: `The tracker has no data for league "${parsed.payload.leagueId}", so this import can't be shown.`,
-						};
+					? importShapeError(parsed.payload, currentLeague)
+					: `The tracker has no data for league "${parsed.payload.leagueId}", so this import can't be shown.`;
+			if (shapeError) {
+				parsed = { ok: false, outdated: false, error: shapeError };
+			}
 		}
 
 		setTimeout(() =>
@@ -161,16 +163,29 @@ export function ChallengeTracker({
 			),
 		);
 		setImportResult(parsed);
-	}, [currentLeague.id, leagueOptions, router]);
+	}, [currentLeague, leagueOptions, router]);
+
+	const importPlan = useMemo(() => {
+		if (!importResult?.ok) return null;
+		const stored = v.safeParse(PlayerProgressSchema, progress);
+		const baseline: ImportBaseline = stored.success
+			? { kind: "stored", progress: stored.output }
+			: { kind: "unreadable" };
+		const applied = applyImport(importResult.payload, currentLeague, {
+			fallbackAccountName: stored.success ? stored.output.accountName : "",
+			lastSynced: new Date().toISOString(),
+		});
+		return {
+			applied,
+			diff: computeImportDiff(baseline, applied, currentLeague),
+			previousSync: stored.success ? (stored.output.lastSynced ?? null) : null,
+		};
+	}, [importResult, progress, currentLeague]);
 
 	const handleConfirmImport = useCallback(() => {
-		if (importResult?.ok) {
-			importProgress(
-				payloadToProgress(importResult.payload, new Date().toISOString()),
-			);
-		}
+		if (importPlan) importProgress(importPlan.applied);
 		setImportResult(null);
-	}, [importResult, importProgress]);
+	}, [importPlan, importProgress]);
 
 	const handleCancelImport = useCallback(() => {
 		setImportResult(null);
@@ -261,8 +276,8 @@ export function ChallengeTracker({
 
 			{importResult && (
 				<ImportModal
-					result={importResult}
-					baseline={progress}
+					error={importResult.ok ? null : importResult.error}
+					plan={importPlan}
 					leagueName={currentLeague.name}
 					onConfirm={handleConfirmImport}
 					onCancel={handleCancelImport}

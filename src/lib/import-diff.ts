@@ -1,4 +1,5 @@
-import type { ImportPayload, PlayerProgress } from "@/schemas";
+import { recalculateChallenge } from "@/lib/progress-store";
+import type { ImportPayload, League, PlayerProgress } from "@/schemas";
 
 export interface ChallengeRef {
 	challengeId: number;
@@ -26,8 +27,13 @@ export type Regression =
 	| ({ kind: "subtask" } & SubtaskRef)
 	| ({ kind: "counter" } & CounterChange);
 
+export type ImportBaseline =
+	| { kind: "stored"; progress: PlayerProgress }
+	| { kind: "none" }
+	| { kind: "unreadable" };
+
 export interface ImportDiff {
-	firstImport: boolean;
+	baseline: ImportBaseline["kind"];
 	completedBefore: number;
 	completedAfter: number;
 	total: number;
@@ -37,101 +43,135 @@ export interface ImportDiff {
 	regressions: Regression[];
 }
 
-export function payloadToProgress(
+export function importShapeError(
 	payload: ImportPayload,
-	lastSynced: string,
+	league: League,
+): string | null {
+	const retry =
+		"The challenges page didn't load fully. Wait for it to finish loading and click PoE Import again.";
+	if (payload.challenges.length !== league.challenges.length) {
+		return `${retry} (Found ${payload.challenges.length} of ${league.challenges.length} ${league.name} challenges.)`;
+	}
+	for (const [index, def] of league.challenges.entries()) {
+		const found = payload.challenges[index]?.subtasks.length ?? 0;
+		if (found !== def.subtasks.length) {
+			return `${retry} (${def.name} has ${found} subtasks on the page; the tracker expects ${def.subtasks.length}. If this keeps happening, the tracker's data for ${league.name} may be out of date.)`;
+		}
+	}
+	return null;
+}
+
+export function applyImport(
+	payload: ImportPayload,
+	league: League,
+	options: { fallbackAccountName: string; lastSynced: string },
 ): PlayerProgress {
 	return {
-		leagueId: payload.leagueId,
-		accountName: payload.accountName,
-		lastSynced,
-		challenges: payload.challenges.map((c) => ({
-			challengeId: c.challengeId,
-			completed: c.completed,
-			isComplete: c.isComplete,
-			subtasks: c.subtasks.map((s) => ({
-				id: s.id,
-				completed: s.completed,
-				...(s.counter === undefined ? {} : { counter: s.counter }),
-			})),
-		})),
+		leagueId: league.id,
+		accountName: payload.accountName || options.fallbackAccountName,
+		lastSynced: options.lastSynced,
+		challenges: league.challenges.map((def, index) => {
+			const scraped = payload.challenges[index];
+			const recalculated = recalculateChallenge(
+				{
+					challengeId: def.id,
+					completed: scraped?.completed ?? 0,
+					isComplete: false,
+					subtasks: def.subtasks.map((sub, si) => {
+						const s = scraped?.subtasks[si];
+						return {
+							id: sub.id,
+							completed: s?.completed ?? false,
+							...(s?.counter === undefined ? {} : { counter: s.counter }),
+						};
+					}),
+				},
+				league,
+			);
+			return {
+				...recalculated,
+				isComplete: recalculated.isComplete || (scraped?.isComplete ?? false),
+			};
+		}),
 	};
 }
 
-function challengeLabel(challengeId: number, name: string): string {
-	return name.trim() || `Challenge ${challengeId}`;
-}
-
 export function computeImportDiff(
-	previous: PlayerProgress | null,
-	incoming: ImportPayload,
+	baseline: ImportBaseline,
+	applied: PlayerProgress,
+	league: League,
 ): ImportDiff {
+	const previous = baseline.kind === "stored" ? baseline.progress : null;
 	const diff: ImportDiff = {
-		firstImport: previous === null,
+		baseline: baseline.kind,
 		completedBefore:
 			previous?.challenges.filter((c) => c.isComplete).length ?? 0,
-		completedAfter: incoming.challenges.filter((c) => c.isComplete).length,
-		total: incoming.challenges.length,
+		completedAfter: applied.challenges.filter((c) => c.isComplete).length,
+		total: league.challenges.length,
 		completedChallenges: [],
 		completedSubtasks: [],
 		counterIncreases: [],
 		regressions: [],
 	};
 
-	for (const inc of incoming.challenges) {
+	for (const def of league.challenges) {
+		const next = applied.challenges.find((c) => c.challengeId === def.id);
+		if (!next) continue;
 		const prev =
-			previous?.challenges.find((c) => c.challengeId === inc.challengeId) ??
-			null;
-		const challengeName = challengeLabel(inc.challengeId, inc.name);
-		const ref = { challengeId: inc.challengeId, name: challengeName };
+			previous?.challenges.find((c) => c.challengeId === def.id) ?? null;
+		const ref = { challengeId: def.id, name: def.name };
 		const wasComplete = prev?.isComplete ?? false;
+		const becameComplete = next.isComplete && !wasComplete;
+		const becameIncomplete = !next.isComplete && wasComplete;
 
-		if (inc.isComplete && !wasComplete) diff.completedChallenges.push(ref);
-		if (!inc.isComplete && wasComplete) {
-			diff.regressions.push({ kind: "challenge", ...ref });
-		}
+		if (becameComplete) diff.completedChallenges.push(ref);
+		if (becameIncomplete) diff.regressions.push({ kind: "challenge", ...ref });
 
-		if (inc.subtasks.length === 0) {
-			const from = prev?.completed ?? 0;
+		if (def.subtasks.length === 0) {
 			const change = {
-				challengeId: inc.challengeId,
-				challengeName,
+				challengeId: def.id,
+				challengeName: def.name,
 				subtaskId: null,
-				name: challengeName,
-				from,
-				to: inc.completed,
+				name: def.name,
+				from: prev?.completed ?? 0,
+				to: next.completed,
 			};
-			if (inc.completed > from && !(inc.isComplete && !wasComplete)) {
+			if (change.to > change.from && !becameComplete) {
 				diff.counterIncreases.push(change);
 			}
-			if (inc.completed < from && !(wasComplete && !inc.isComplete)) {
+			if (change.to < change.from && !becameIncomplete) {
 				diff.regressions.push({ kind: "counter", ...change });
 			}
 			continue;
 		}
 
-		for (const sub of inc.subtasks) {
-			const prevSub = prev?.subtasks.find((s) => s.id === sub.id);
+		for (const subDef of def.subtasks) {
+			const sub = next.subtasks.find((s) => s.id === subDef.id);
+			if (!sub) continue;
+			const prevSub = prev?.subtasks.find((s) => s.id === subDef.id);
 			const wasDone = prevSub?.completed ?? false;
 			const subRef = {
-				challengeId: inc.challengeId,
-				challengeName,
-				subtaskId: sub.id,
-				name: sub.name.trim() || sub.id,
+				challengeId: def.id,
+				challengeName: def.name,
+				subtaskId: subDef.id,
+				name: subDef.name,
 			};
+			const ticked = sub.completed && !wasDone;
+			const unticked = !sub.completed && wasDone;
 
-			if (sub.completed && !wasDone) diff.completedSubtasks.push(subRef);
-			if (!sub.completed && wasDone) {
-				diff.regressions.push({ kind: "subtask", ...subRef });
-			}
+			if (ticked) diff.completedSubtasks.push(subRef);
+			if (unticked) diff.regressions.push({ kind: "subtask", ...subRef });
 
 			if (sub.counter === undefined) continue;
-			const from = prevSub?.counter ?? 0;
-			const change = { ...subRef, from, to: sub.counter };
-			if (sub.counter > from && !(sub.completed && !wasDone)) {
+			const change = {
+				...subRef,
+				from: prevSub?.counter ?? 0,
+				to: sub.counter,
+			};
+			if (change.to > change.from && !ticked) {
 				diff.counterIncreases.push(change);
 			}
-			if (sub.counter < from && !(wasDone && !sub.completed)) {
+			if (change.to < change.from && !unticked) {
 				diff.regressions.push({ kind: "counter", ...change });
 			}
 		}
@@ -193,8 +233,11 @@ export function formatImportSummary(
 	now: Date = new Date(),
 ): string {
 	const header = `Synced: ${diff.completedAfter}/${diff.total} challenges complete.`;
-	if (diff.firstImport) {
+	if (diff.baseline === "none") {
 		return `${header}\nFirst sync for this league. Later syncs will list what changed.`;
+	}
+	if (diff.baseline === "unreadable") {
+		return `${header}\nYour previous progress for this league couldn't be read, so this sync can't list what changed.`;
 	}
 
 	const lines = [

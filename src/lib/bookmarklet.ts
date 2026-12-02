@@ -60,7 +60,6 @@ export function generateBookmarkletCode(trackerUrl: string): string {
   els.forEach(function(el, index) {
     var detailEl = el.querySelector('.completion-detail');
     var detailSpan = detailEl ? detailEl.querySelector('span') : null;
-    var nameEl = el.querySelector('h2, h3, .title, .name');
 
     var subtasks = [];
     el.querySelectorAll('.items li').forEach(function(li, si) {
@@ -68,7 +67,6 @@ export function generateBookmarkletCode(trackerUrl: string): string {
       var counterMatch = text.match(/\((\d[\d,]*)\/(\d[\d,]*)\)\s*$/);
       var subtask = {
         id: (index + 1) + '-' + (si + 1),
-        name: text.replace(/\s*\(\d[\d,]*\/\d[\d,]*\)\s*$/, '').slice(0, 300),
         completed: li.classList.contains('finished')
       };
       if (counterMatch) subtask.counter = parseInt(counterMatch[1].replace(/,/g, ''), 10);
@@ -77,7 +75,6 @@ export function generateBookmarkletCode(trackerUrl: string): string {
 
     challenges.push({
       challengeId: index + 1,
-      name: nameEl ? nameEl.textContent.replace(/\s+/g, ' ').trim().slice(0, 200) : '',
       completed: detailSpan ? parseInt(detailSpan.textContent.trim(), 10) || 0 : 0,
       isComplete: !el.classList.contains('incomplete'),
       subtasks: subtasks

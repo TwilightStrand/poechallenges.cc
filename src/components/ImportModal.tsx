@@ -1,18 +1,23 @@
 "use client";
 
-import { useMemo } from "react";
 import {
-	computeImportDiff,
 	describeCounter,
 	describeRegression,
 	formatTimeAgo,
+	type ImportDiff,
 	isEmptyDiff,
 } from "@/lib/import-diff";
-import type { ImportParseResult, PlayerProgress } from "@/schemas";
+import type { PlayerProgress } from "@/schemas";
+
+interface ImportPlan {
+	applied: PlayerProgress;
+	diff: ImportDiff;
+	previousSync: string | null;
+}
 
 interface ImportModalProps {
-	result: ImportParseResult;
-	baseline: PlayerProgress;
+	error: string | null;
+	plan: ImportPlan | null;
 	leagueName: string;
 	onConfirm: () => void;
 	onCancel: () => void;
@@ -43,16 +48,13 @@ function DiffSection({
 }
 
 export function ImportModal({
-	result,
-	baseline,
+	error,
+	plan,
 	leagueName,
 	onConfirm,
 	onCancel,
 }: ImportModalProps) {
-	const diff = useMemo(
-		() => (result.ok ? computeImportDiff(baseline, result.payload) : null),
-		[result, baseline],
-	);
+	const diff = plan?.diff;
 
 	return (
 		<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
@@ -61,13 +63,13 @@ export function ImportModal({
 					Import Progress
 				</h2>
 
-				{result.ok && diff ? (
+				{plan && diff ? (
 					<>
 						<div className="space-y-1 text-sm text-poe-text">
 							<p>
 								Account:{" "}
 								<span className="text-poe-text-bright">
-									{result.payload.accountName || "Unknown"}
+									{plan.applied.accountName || "Unknown"}
 								</span>
 							</p>
 							<p>
@@ -84,15 +86,20 @@ export function ImportModal({
 							<p>
 								Previous sync:{" "}
 								<span className="text-poe-text-bright">
-									{baseline.lastSynced
-										? formatTimeAgo(baseline.lastSynced)
+									{plan.previousSync
+										? formatTimeAgo(plan.previousSync)
 										: "unknown"}
 								</span>
 							</p>
 						</div>
 
 						<div className="mt-4 min-h-0 flex-1 space-y-3 overflow-y-auto border-t border-poe-border pt-3">
-							{isEmptyDiff(diff) ? (
+							{diff.baseline === "unreadable" ? (
+								<p className="text-sm text-poe-text-dim">
+									Your current progress couldn't be read, so the changes can't
+									be listed. Importing replaces it.
+								</p>
+							) : isEmptyDiff(diff) ? (
 								<p className="text-sm text-poe-text-dim">
 									Nothing new compared to your current progress.
 								</p>
@@ -151,7 +158,7 @@ export function ImportModal({
 				) : (
 					<>
 						<p className="text-poe-red text-sm">
-							{result.ok ? "Invalid import data." : result.error}
+							{error ?? "Invalid import data."}
 						</p>
 						<button
 							type="button"

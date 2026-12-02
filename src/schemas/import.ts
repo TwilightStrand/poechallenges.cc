@@ -7,17 +7,22 @@ export const OUTDATED_BOOKMARKLET_MESSAGE =
 
 const ImportSubtaskSchema = v.object({
 	id: v.pipe(v.string(), v.minLength(1), v.maxLength(16)),
-	name: v.pipe(v.string(), v.maxLength(300)),
 	completed: v.boolean(),
 	counter: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0))),
 });
 
 const ImportChallengeSchema = v.object({
 	challengeId: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(40)),
-	name: v.pipe(v.string(), v.maxLength(200)),
 	completed: v.pipe(v.number(), v.integer(), v.minValue(0)),
 	isComplete: v.boolean(),
-	subtasks: v.pipe(v.array(ImportSubtaskSchema), v.maxLength(200)),
+	subtasks: v.pipe(
+		v.array(ImportSubtaskSchema),
+		v.maxLength(50),
+		v.check(
+			(subtasks) => new Set(subtasks.map((s) => s.id)).size === subtasks.length,
+			"Subtask ids must be unique",
+		),
+	),
 });
 
 const ImportPayloadSchema = v.object({
@@ -28,6 +33,10 @@ const ImportPayloadSchema = v.object({
 		v.array(ImportChallengeSchema),
 		v.minLength(1),
 		v.maxLength(40),
+		v.check(
+			(challenges) => challenges.every((c, i) => c.challengeId === i + 1),
+			"Challenges must be numbered 1, 2, 3, ... in page order",
+		),
 	),
 });
 

@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { mergeProgress } from "@/lib/merge-progress";
 import {
 	createDefaultProgress,
 	loadProgress,
@@ -178,7 +177,7 @@ export function useProgress(league: League, isLoggedIn: boolean) {
 
 	const importProgress = useCallback(
 		(incoming: PlayerProgress) => {
-			updateProgress((prev) => mergeProgress(prev, incoming));
+			updateProgress(() => incoming);
 		},
 		[updateProgress],
 	);
