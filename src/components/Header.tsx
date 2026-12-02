@@ -52,7 +52,7 @@ export function Header({
 						aria-label="Select league"
 						onChange={(e) => onLeagueChange(e.target.value)}
 						className="
-              appearance-none cursor-pointer shrink-0
+              appearance-none cursor-pointer min-w-0 flex-1 sm:flex-none truncate
               bg-poe-bg-input border border-poe-border rounded
               px-3 py-2 pr-10 text-sm
               text-poe-gold-light font-heading tracking-wide
@@ -74,7 +74,7 @@ export function Header({
 
 					{/* Auth section */}
 					{user ? (
-						<div className="relative">
+						<div className="relative shrink-0">
 							<button
 								type="button"
 								onClick={() => setShowMenu((p) => !p)}
@@ -141,11 +141,11 @@ export function Header({
 							)}
 						</div>
 					) : (
-						<div className="flex items-center gap-2">
+						<div className="flex shrink-0 items-center gap-2">
 							<button
 								type="button"
 								onClick={onLoginGithub}
-								className="px-3 py-2 rounded border border-poe-border text-sm text-poe-text hover:text-poe-gold-light hover:border-poe-border-highlight transition-colors"
+								className="whitespace-nowrap px-3 py-2 rounded border border-poe-border text-sm text-poe-text hover:text-poe-gold-light hover:border-poe-border-highlight transition-colors"
 							>
 								Sign in
 							</button>
