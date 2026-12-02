@@ -12,13 +12,12 @@ interface LoadedHistory {
 export function useProgressHistory(
 	leagueId: string,
 	isLoggedIn: boolean,
-	savedCompletion: string,
+	savedCompletion: string | null,
 ): ProgressHistory | null {
 	const [loaded, setLoaded] = useState<LoadedHistory | null>(null);
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: savedCompletion changes after a save that changed which challenges are complete, and is the refetch trigger
 	useEffect(() => {
-		if (!isLoggedIn) return;
+		if (!isLoggedIn || !savedCompletion?.startsWith(`${leagueId}:`)) return;
 
 		const controller = new AbortController();
 

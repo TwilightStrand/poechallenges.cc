@@ -2,12 +2,17 @@ import * as v from "valibot";
 import type { HistoryPoint, ProgressHistory } from "@/schemas/history";
 import { ChallengeProgressSchema } from "@/schemas/progress";
 
-const SnapshotCompletionSchema = v.array(
-	v.pick(ChallengeProgressSchema, ["challengeId", "isComplete"]),
+const CompletedIdsSchema = v.array(ChallengeProgressSchema.entries.challengeId);
+const CompletedCountSchema = v.pipe(
+	v.number(),
+	v.integer(),
+	v.minValue(0),
+	v.maxValue(40),
 );
 
 export interface SnapshotRow {
-	challenges: unknown;
+	completedIds: unknown;
+	completedCount: number;
 	createdAt: Date;
 }
 
@@ -21,23 +26,20 @@ export function summarizeHistory(
 	let lastSnapshotAt: string | null = null;
 
 	for (const row of rows) {
-		const parsed = v.safeParse(SnapshotCompletionSchema, row.challenges);
-		if (!parsed.success) continue;
+		const ids = v.safeParse(CompletedIdsSchema, row.completedIds);
+		const count = v.safeParse(CompletedCountSchema, row.completedCount);
+		if (!ids.success || !count.success) continue;
 
 		const at = row.createdAt.toISOString();
-		const completedIds = new Set<number>();
-		for (const challenge of parsed.output) {
-			if (challenge.isComplete) completedIds.add(challenge.challengeId);
-		}
-		for (const id of completedIds) {
+		for (const id of ids.output) {
 			firstCompletedAt[String(id)] ??= at;
 		}
 
 		snapshotCount += 1;
 		lastSnapshotAt = at;
 
-		if (series.at(-1)?.completedCount !== completedIds.size) {
-			series.push({ at, completedCount: completedIds.size });
+		if (series.at(-1)?.completedCount !== count.output) {
+			series.push({ at, completedCount: count.output });
 		}
 	}
 

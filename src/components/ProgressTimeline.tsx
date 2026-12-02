@@ -5,6 +5,7 @@ import {
 	type PointerEvent,
 	useEffect,
 	useId,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
@@ -56,6 +57,8 @@ function TimelineChart({
 	const [width, setWidth] = useState(0);
 	const [active, setActive] = useState<number | null>(null);
 	const tableId = useId();
+	const tooltipRef = useRef<HTMLDivElement>(null);
+	const [tooltipWidth, setTooltipWidth] = useState(0);
 
 	useEffect(() => {
 		const element = wrapperRef.current;
@@ -142,9 +145,21 @@ function TimelineChart({
 		}
 	}
 
+	useLayoutEffect(() => {
+		if (active === null) return;
+		setTooltipWidth(tooltipRef.current?.offsetWidth ?? 0);
+	}, [active]);
+
 	const tooltipLeft = activePoint
-		? Math.min(Math.max(activePoint.x, 70), Math.max(70, width - 70))
+		? Math.min(
+				Math.max(activePoint.x - tooltipWidth / 2, 0),
+				Math.max(0, width - tooltipWidth),
+			)
 		: 0;
+
+	const announcement = activePoint
+		? `${activePoint.count} of ${totalCount} completed, synced ${fullDate.format(activePoint.time)}`
+		: "";
 
 	return (
 		<div ref={wrapperRef} className="relative mt-3">
@@ -284,7 +299,9 @@ function TimelineChart({
 
 			{activePoint && (
 				<div
-					className="pointer-events-none absolute top-0 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded border border-poe-border bg-poe-bg-darkest px-2 py-1 text-xs shadow-lg"
+					ref={tooltipRef}
+					aria-hidden="true"
+					className="pointer-events-none absolute top-0 -translate-y-full whitespace-nowrap rounded border border-poe-border bg-poe-bg-darkest px-2 py-1 text-xs shadow-lg"
 					style={{ left: tooltipLeft }}
 				>
 					<div className="text-poe-text-bright font-semibold tabular-nums">
@@ -296,6 +313,10 @@ function TimelineChart({
 				</div>
 			)}
 
+			<div className="sr-only" aria-live="polite" aria-atomic="true">
+				{announcement}
+			</div>
+
 			<table id={tableId} className="sr-only">
 				<caption>Completed challenges at each saved change</caption>
 				<thead>
@@ -306,7 +327,7 @@ function TimelineChart({
 				</thead>
 				<tbody>
 					{plot.points.map((p) => (
-						<tr key={p.time}>
+						<tr key={`${p.time}-${p.count}`}>
 							<td>{fullDate.format(p.time)}</td>
 							<td>{p.count}</td>
 						</tr>

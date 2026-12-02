@@ -8,7 +8,8 @@ import { SESSION_COOKIE_NAME, validateSession } from "@/lib/auth";
 import { summarizeHistory } from "@/lib/progress-history";
 import { checkRateLimit, LIMITS, tooManyRequests } from "@/lib/rate-limit";
 
-const ROW_LIMIT = 10_000;
+const ROW_LIMIT = 5_000;
+const MAX_CHALLENGES = 40;
 
 export async function GET(request: NextRequest) {
 	const cookieStore = await cookies();
@@ -33,7 +34,8 @@ export async function GET(request: NextRequest) {
 	const challengeData = progressSnapshots.challengeData;
 	const rows = await getDb()
 		.select({
-			challenges: sql<unknown>`case when jsonb_typeof(${challengeData}->'challenges') = 'array' then (select coalesce(jsonb_agg(jsonb_build_object('challengeId', e->'challengeId', 'isComplete', e->'isComplete')), '[]'::jsonb) from jsonb_array_elements(${challengeData}->'challenges') as e) end`,
+			completedIds: sql<unknown>`jsonb_path_query_array(${challengeData}, '$.challenges[*] ? (@.isComplete == true).challengeId')`,
+			completedCount: progressSnapshots.completedCount,
 			createdAt: progressSnapshots.createdAt,
 		})
 		.from(progressSnapshots)
@@ -41,6 +43,7 @@ export async function GET(request: NextRequest) {
 			and(
 				eq(progressSnapshots.userId, session.user.id),
 				eq(progressSnapshots.leagueId, league),
+				sql`case when jsonb_typeof(${challengeData}->'challenges') = 'array' then jsonb_array_length(${challengeData}->'challenges') <= ${MAX_CHALLENGES} else false end`,
 			),
 		)
 		.orderBy(asc(progressSnapshots.createdAt), asc(progressSnapshots.id))
