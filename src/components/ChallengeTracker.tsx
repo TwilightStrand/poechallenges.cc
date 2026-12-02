@@ -124,8 +124,13 @@ export function ChallengeTracker({
 					return;
 				}
 				if (target.kind === "current") setImportData(decoded);
-				// Clean up hash
-				history.replaceState(null, "", window.location.pathname);
+				setTimeout(() =>
+					history.replaceState(
+						null,
+						"",
+						window.location.pathname + window.location.search,
+					),
+				);
 			} catch {
 				// Invalid import data
 			}
