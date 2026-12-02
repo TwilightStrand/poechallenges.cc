@@ -2,7 +2,7 @@
 
 Track and plan your Path of Exile challenge completion. Shows challenge subtasks, progress counters, guide tips, and trade links for buyable items.
 
-Live at [poechallenges.com](https://poechallenges.com).
+Live at [poechallenges.cc](https://poechallenges.cc).
 
 ## Quick start
 
