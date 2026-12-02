@@ -183,7 +183,12 @@ export function ChallengeTracker({
 	}, [importResult, progress, currentLeague]);
 
 	const handleConfirmImport = useCallback(() => {
-		if (importPlan) importProgress(importPlan.applied);
+		if (importPlan) {
+			importProgress({
+				...importPlan.applied,
+				lastSynced: new Date().toISOString(),
+			});
+		}
 		setImportResult(null);
 	}, [importPlan, importProgress]);
 

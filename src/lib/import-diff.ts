@@ -73,26 +73,27 @@ export function applyImport(
 		lastSynced: options.lastSynced,
 		challenges: league.challenges.map((def, index) => {
 			const scraped = payload.challenges[index];
-			const recalculated = recalculateChallenge(
+			return recalculateChallenge(
 				{
 					challengeId: def.id,
 					completed: scraped?.completed ?? 0,
 					isComplete: false,
 					subtasks: def.subtasks.map((sub, si) => {
 						const s = scraped?.subtasks[si];
+						const done = s?.completed ?? false;
+						if (s?.counter === undefined || sub.counterTarget === undefined) {
+							return { id: sub.id, completed: done };
+						}
+						const counter = Math.min(sub.counterTarget, s.counter);
 						return {
 							id: sub.id,
-							completed: s?.completed ?? false,
-							...(s?.counter === undefined ? {} : { counter: s.counter }),
+							completed: done || counter >= sub.counterTarget,
+							counter,
 						};
 					}),
 				},
 				league,
 			);
-			return {
-				...recalculated,
-				isComplete: recalculated.isComplete || (scraped?.isComplete ?? false),
-			};
 		}),
 	};
 }

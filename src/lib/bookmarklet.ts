@@ -75,7 +75,7 @@ export function generateBookmarkletCode(trackerUrl: string): string {
 
     challenges.push({
       challengeId: index + 1,
-      completed: detailSpan ? parseInt(detailSpan.textContent.trim(), 10) || 0 : 0,
+      completed: detailSpan ? parseInt(detailSpan.textContent.trim().replace(/,/g, ''), 10) || 0 : 0,
       isComplete: !el.classList.contains('incomplete'),
       subtasks: subtasks
     });
