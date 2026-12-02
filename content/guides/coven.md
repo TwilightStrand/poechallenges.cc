@@ -221,6 +221,7 @@ About 50 Originator maps. No tier requirement.
 
 ## Woven Wonders
 difficulty: normal
+priceTable: Thread
 
 Tier 14+ with 8 Threads of one type and 100%+ Atlas Drops. Bestiary Thread modifiers are dangerous; skip it if you can.
 
@@ -241,6 +242,7 @@ Uber versions of the Astounding Augury bosses at area level 85. Finding the Grim
 ## Grand Goal Grind
 difficulty: hard
 timeInvestment: extreme
+priceTable: Thread
 
 Pick four:
 - **Level 100**: buy five-way runs. Omen of Amelioration saves your XP once per area; don't bring it into an invitation or uber fight, it gets used up anyway

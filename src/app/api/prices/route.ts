@@ -46,6 +46,7 @@ const ALLOWED_TYPES = [
 	"DeliriumOrb",
 	"Viscera",
 	"Thread",
+	"Beast",
 ];
 
 export async function GET(request: NextRequest) {

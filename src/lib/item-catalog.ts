@@ -375,6 +375,17 @@ export const ITEM_CATALOG: Record<string, CatalogEntry> = {
 			},
 		],
 	},
+	// The Bestiary beast that opens the Farrul fight.
+	Farrul: {
+		trade: { exchange: ["farrul-first-of-the-plains"] },
+		price: [
+			{
+				endpoint: "itemoverview",
+				type: "Beast",
+				name: "Farrul, First of the Plains",
+			},
+		],
+	},
 	"Foulborn Exalted Orb": {
 		trade: { exchange: ["foulborn-exalted-orb"] },
 		price: [
@@ -576,6 +587,10 @@ export const ITEM_CATALOG: Record<string, CatalogEntry> = {
 		price: [
 			{ endpoint: "itemoverview", type: "UniqueMap", name: "Olmec's Sanctum" },
 		],
+	},
+	"Open Stacked Decks": {
+		trade: { exchange: ["stacked-deck"] },
+		price: [{ endpoint: "exchange", type: "Currency", name: "Stacked Deck" }],
 	},
 	"Orb of Alchemy": {
 		trade: { exchange: ["alch"] },
@@ -854,6 +869,49 @@ export const ITEM_CATALOG: Record<string, CatalogEntry> = {
 		trade: { exchange: ["gcp"] },
 		price: [
 			{ endpoint: "exchange", type: "Currency", name: "Gemcutter's Prism" },
+		],
+	},
+	// Any Tainted currency counts, so the cheapest one prices the subtask.
+	"Use Tainted Currency": {
+		trade: {
+			exchange: [
+				"tainted-armourers-scrap",
+				"tainted-blacksmiths-whetstone",
+				"tainted-chaos-orb",
+				"tainted-chromatic-orb",
+				"tainted-divine-teardrop",
+				"tainted-exalted-orb",
+				"tainted-jewellers-orb",
+				"tainted-mythic-orb",
+				"tainted-orb-of-fusing",
+			],
+		},
+		price: [
+			{
+				endpoint: "exchange",
+				type: "Currency",
+				name: "Tainted Armourer's Scrap",
+			},
+			{
+				endpoint: "exchange",
+				type: "Currency",
+				name: "Tainted Blacksmith's Whetstone",
+			},
+			{ endpoint: "exchange", type: "Currency", name: "Tainted Chaos Orb" },
+			{ endpoint: "exchange", type: "Currency", name: "Tainted Chromatic Orb" },
+			{
+				endpoint: "exchange",
+				type: "Currency",
+				name: "Tainted Divine Teardrop",
+			},
+			{ endpoint: "exchange", type: "Currency", name: "Tainted Exalted Orb" },
+			{
+				endpoint: "exchange",
+				type: "Currency",
+				name: "Tainted Jeweller's Orb",
+			},
+			{ endpoint: "exchange", type: "Currency", name: "Tainted Mythic Orb" },
+			{ endpoint: "exchange", type: "Currency", name: "Tainted Orb of Fusing" },
 		],
 	},
 	"Use Vaal Orbs": {
