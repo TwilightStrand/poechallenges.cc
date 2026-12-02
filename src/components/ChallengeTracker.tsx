@@ -12,10 +12,21 @@ import * as v from "valibot";
 import { useAuth } from "@/hooks/useAuth";
 import { type FilteredChallenge, useFilters } from "@/hooks/useFilters";
 import { useProgress } from "@/hooks/useProgress";
+import {
+	applyImport,
+	computeImportDiff,
+	type ImportBaseline,
+	importShapeError,
+} from "@/lib/import-diff";
 import { importTarget, type LeagueOption } from "@/lib/league-routes";
 import { useProgressHistory } from "@/hooks/useProgressHistory";
-import type { ChallengeGuide, League, LeagueGuide } from "@/schemas";
-import { PlayerProgressSchema } from "@/schemas";
+import type {
+	ChallengeGuide,
+	ImportParseResult,
+	League,
+	LeagueGuide,
+} from "@/schemas";
+import { PlayerProgressSchema, parseImportPayload } from "@/schemas";
 import { BookmarkletInfo } from "./BookmarkletInfo";
 import { ChallengeList } from "./ChallengeList";
 import styles from "./ChallengeTracker.module.css";
@@ -25,16 +36,6 @@ import { GuideCredit } from "./GuideCredit";
 import { Header } from "./Header";
 import { ImportModal } from "./ImportModal";
 import { OverallProgress } from "./OverallProgress";
-
-function payloadLeagueId(json: string): string | undefined {
-	const parsed: unknown = JSON.parse(json);
-	return typeof parsed === "object" &&
-		parsed !== null &&
-		"leagueId" in parsed &&
-		typeof parsed.leagueId === "string"
-		? parsed.leagueId
-		: undefined;
-}
 
 interface ChallengeTrackerProps {
 	league: League;
@@ -64,6 +65,7 @@ export function ChallengeTracker({
 		useAuth();
 
 	const {
+		progress,
 		isLoaded,
 		toggleSubtask,
 		updateCounter,
@@ -90,7 +92,9 @@ export function ChallengeTracker({
 		filterAndSort,
 	} = useFilters();
 
-	const [importData, setImportData] = useState<string | null>(null);
+	const [importResult, setImportResult] = useState<ImportParseResult | null>(
+		null,
+	);
 
 	// Build guide lookup map
 	const guideMap = useMemo(() => {
@@ -113,54 +117,83 @@ export function ChallengeTracker({
 		return filterAndSort(items);
 	}, [currentLeague, guideMap, getProgress, filterAndSort]);
 
-	// Check for bookmarklet import via URL hash
 	useEffect(() => {
-		if (typeof window === "undefined") return;
-
 		const hash = window.location.hash;
-		if (hash.startsWith("#import=")) {
-			const encoded = hash.slice("#import=".length);
-			try {
-				const decoded = decodeURIComponent(encoded);
-				const target = importTarget(
-					payloadLeagueId(decoded),
-					currentLeague.id,
-					leagueOptions,
-				);
-				if (target.kind === "other") {
-					router.replace(`${target.href}${hash}`);
-					return;
-				}
-				if (target.kind === "current") setImportData(decoded);
-				setTimeout(() =>
-					history.replaceState(
-						null,
-						"",
-						window.location.pathname + window.location.search,
-					),
-				);
-			} catch {
-				// Invalid import data
+		if (!hash.startsWith("#import=")) return;
+
+		let parsed: ImportParseResult;
+		try {
+			const raw: unknown = JSON.parse(
+				decodeURIComponent(hash.slice("#import=".length)),
+			);
+			parsed = parseImportPayload(raw);
+		} catch {
+			parsed = {
+				ok: false,
+				outdated: false,
+				error:
+					"The import link is damaged and could not be read. Click PoE Import again.",
+			};
+		}
+
+		if (parsed.ok) {
+			const target = importTarget(
+				parsed.payload.leagueId,
+				currentLeague.id,
+				leagueOptions,
+			);
+			if (target.kind === "other") {
+				router.replace(`${target.href}${hash}`);
+				return;
+			}
+			const shapeError =
+				target.kind === "current"
+					? importShapeError(parsed.payload, currentLeague)
+					: `The tracker has no data for league "${parsed.payload.leagueId}", so this import can't be shown.`;
+			if (shapeError) {
+				parsed = { ok: false, outdated: false, error: shapeError };
 			}
 		}
-	}, [currentLeague.id, leagueOptions, router]);
+
+		setTimeout(() =>
+			history.replaceState(
+				null,
+				"",
+				window.location.pathname + window.location.search,
+			),
+		);
+		setImportResult(parsed);
+	}, [currentLeague, leagueOptions, router]);
+
+	const importPlan = useMemo(() => {
+		if (!importResult?.ok) return null;
+		const stored = v.safeParse(PlayerProgressSchema, progress);
+		const baseline: ImportBaseline = stored.success
+			? { kind: "stored", progress: stored.output }
+			: { kind: "unreadable" };
+		const applied = applyImport(importResult.payload, currentLeague, {
+			fallbackAccountName: stored.success ? stored.output.accountName : "",
+			lastSynced: new Date().toISOString(),
+		});
+		return {
+			applied,
+			diff: computeImportDiff(baseline, applied, currentLeague),
+			previousSync: stored.success ? (stored.output.lastSynced ?? null) : null,
+		};
+	}, [importResult, progress, currentLeague]);
 
 	const handleConfirmImport = useCallback(() => {
-		if (!importData) return;
-		try {
-			const parsed = JSON.parse(importData);
-			const result = v.safeParse(PlayerProgressSchema, parsed);
-			if (result.success) {
-				importProgress(result.output);
-			}
-		} catch {
-			// Invalid JSON
+		if (importPlan) {
+			importProgress({
+				...importPlan.applied,
+				lastSynced: new Date().toISOString(),
+			});
 		}
-		setImportData(null);
-	}, [importData, importProgress]);
+		setImportResult(null);
+	}, [importPlan, importProgress]);
 
 	const handleCancelImport = useCallback(() => {
-		setImportData(null);
+		setImportResult(null);
 	}, []);
 
 	if (!isLoaded) {
@@ -246,9 +279,11 @@ export function ChallengeTracker({
 				</div>
 			)}
 
-			{importData && (
+			{importResult && (
 				<ImportModal
-					data={importData}
+					error={importResult.ok ? null : importResult.error}
+					plan={importPlan}
+					leagueName={currentLeague.name}
 					onConfirm={handleConfirmImport}
 					onCancel={handleCancelImport}
 				/>
