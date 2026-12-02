@@ -242,6 +242,11 @@ export function DifficultyBadge({
 				onMouseEnter={show}
 				onMouseLeave={hide}
 				onClick={toggle}
+				onKeyDown={(e) => {
+					if (e.key !== "Escape") return;
+					setSticky(false);
+					setShowPopover(false);
+				}}
 			>
 				{pill}
 				{popover}

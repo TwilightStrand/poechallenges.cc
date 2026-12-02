@@ -23,11 +23,23 @@ describe("readBodyWithLimit", () => {
 	});
 
 	test("rejects on the declared length before reading anything", async () => {
-		const request = new Request("http://localhost/", {
-			method: "PUT",
-			body: "x".repeat(100),
-		});
+		let pulled = false;
+		const body = new ReadableStream<Uint8Array>(
+			{
+				pull(controller) {
+					pulled = true;
+					controller.enqueue(new Uint8Array(100));
+					controller.close();
+				},
+			},
+			{ highWaterMark: 0 },
+		);
+		const request = {
+			headers: new Headers({ "content-length": "100" }),
+			body,
+		};
 		assert.equal(await readBodyWithLimit(request, 10), null);
+		assert.equal(pulled, false);
 	});
 
 	test("stops a body with no declared length once it passes the cap", async () => {
