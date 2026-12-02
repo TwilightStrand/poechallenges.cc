@@ -7,6 +7,7 @@ import { getDb } from "@/db";
 import { progressSnapshots, userProgress } from "@/db/schema";
 import { SESSION_COOKIE_NAME, validateSession } from "@/lib/auth";
 import { checkRateLimit, LIMITS, tooManyRequests } from "@/lib/rate-limit";
+import { readBodyWithLimit } from "@/lib/read-body";
 import {
 	ChallengeProgressSchema,
 	PlayerProgressSchema,
@@ -114,8 +115,8 @@ export async function PUT(request: NextRequest) {
 	const rate = checkRateLimit(`write:${session.session.id}`, LIMITS.write);
 	if (!rate.allowed) return tooManyRequests(rate);
 
-	const text = await request.text();
-	if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) {
+	const text = await readBodyWithLimit(request, MAX_BODY_BYTES);
+	if (text === null) {
 		return NextResponse.json({ error: "Body too large" }, { status: 400 });
 	}
 

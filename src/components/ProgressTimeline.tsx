@@ -56,6 +56,7 @@ function TimelineChart({
 	const wrapperRef = useRef<HTMLDivElement>(null);
 	const [width, setWidth] = useState(0);
 	const [active, setActive] = useState<number | null>(null);
+	const [steppedByKey, setSteppedByKey] = useState(false);
 	const tableId = useId();
 	const tooltipRef = useRef<HTMLDivElement>(null);
 	const [tooltipWidth, setTooltipWidth] = useState(0);
@@ -123,11 +124,13 @@ function TimelineChart({
 
 	function handlePointerMove(event: PointerEvent<SVGSVGElement>) {
 		const box = event.currentTarget.getBoundingClientRect();
+		setSteppedByKey(false);
 		setActive(nearestIndex(event.clientX - box.left));
 	}
 
 	function handleKeyDown(event: KeyboardEvent<SVGSVGElement>) {
 		const lastIndex = plot.points.length - 1;
+		setSteppedByKey(true);
 		if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
 			event.preventDefault();
 			const step = event.key === "ArrowRight" ? 1 : -1;
@@ -157,9 +160,10 @@ function TimelineChart({
 			)
 		: 0;
 
-	const announcement = activePoint
-		? `${activePoint.count} of ${totalCount} completed, synced ${fullDate.format(activePoint.time)}`
-		: "";
+	const announcement =
+		activePoint && steppedByKey
+			? `${activePoint.count} of ${totalCount} completed, synced ${fullDate.format(activePoint.time)}`
+			: "";
 
 	return (
 		<div ref={wrapperRef} className="relative mt-3">
