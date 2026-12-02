@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { FilteredChallenge } from "@/hooks/useFilters";
 import { ChallengeCard } from "./ChallengeCard";
 
@@ -15,6 +16,7 @@ interface ChallengeListProps {
 	leagueId?: string;
 	isLoggedIn?: boolean;
 	firstCompletedAt?: Record<string, string>;
+	emptyState: ReactNode;
 }
 
 export function ChallengeList({
@@ -27,14 +29,9 @@ export function ChallengeList({
 	leagueId,
 	isLoggedIn,
 	firstCompletedAt,
+	emptyState,
 }: ChallengeListProps) {
-	if (items.length === 0) {
-		return (
-			<div className="text-center py-12 text-poe-text-dim">
-				<p className="text-lg">No challenges found.</p>
-			</div>
-		);
-	}
+	if (items.length === 0) return emptyState;
 
 	return (
 		<div className="space-y-0.5">
