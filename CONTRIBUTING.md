@@ -3,7 +3,7 @@
 ## Adding a new league
 
 1. **Scrape challenge data** from `https://poedb.tw/us/{League}_challenges`
-2. **Create league file** at `src/data/leagues/{league}.ts` (follow `mirage.ts` format)
+2. **Create league file** at `src/data/leagues/{league}.ts` (follow `mirage.ts` format). Set `game` to `poe1` or `poe2`; the league is served at `/{game}/league/{id}`.
 3. **Create guide file** at `content/guides/{league}.md` (follow `allflame.md` format). The older TypeScript format (`src/data/guides/{league}.ts`) also works but markdown is preferred for new leagues.
 4. **Register the league** in `src/data/leagues/index.ts`. TypeScript guides also need an entry in `src/data/guides/index.ts`; markdown guides are picked up automatically from the `content/guides/` directory.
 

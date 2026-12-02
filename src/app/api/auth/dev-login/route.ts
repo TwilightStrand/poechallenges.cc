@@ -7,6 +7,7 @@ import {
 	sessionCookieOptions,
 } from "@/lib/auth";
 import { redirectTo } from "@/lib/redirect";
+import { requestedReturnPath } from "@/lib/return-to";
 
 export async function GET(request: NextRequest) {
 	if (process.env.NODE_ENV === "production") {
@@ -29,5 +30,5 @@ export async function GET(request: NextRequest) {
 		sessionCookieOptions(session.expiresAt),
 	);
 
-	return redirectTo("/");
+	return redirectTo(requestedReturnPath(request));
 }

@@ -1,11 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+	type ReactNode,
+	useCallback,
+	useEffect,
+	useMemo,
+	useState,
+} from "react";
 import * as v from "valibot";
 import { useAuth } from "@/hooks/useAuth";
 import { type FilteredChallenge, useFilters } from "@/hooks/useFilters";
-import { useLeague } from "@/hooks/useLeague";
 import { useProgress } from "@/hooks/useProgress";
+import { importTarget, type LeagueOption } from "@/lib/league-routes";
 import type { ChallengeGuide, League, LeagueGuide } from "@/schemas";
 import { PlayerProgressSchema } from "@/schemas";
 import { BookmarkletInfo } from "./BookmarkletInfo";
@@ -18,24 +25,39 @@ import { Header } from "./Header";
 import { ImportModal } from "./ImportModal";
 import { OverallProgress } from "./OverallProgress";
 
+function payloadLeagueId(json: string): string | undefined {
+	const parsed: unknown = JSON.parse(json);
+	return typeof parsed === "object" &&
+		parsed !== null &&
+		"leagueId" in parsed &&
+		typeof parsed.leagueId === "string"
+		? parsed.leagueId
+		: undefined;
+}
+
 interface ChallengeTrackerProps {
-	leagues: Record<string, League>;
-	guides: Record<string, LeagueGuide>;
-	defaultLeagueId: string;
+	league: League;
+	guide?: LeagueGuide;
+	leagueOptions: LeagueOption[];
+	homeHref: string;
+	fallback: ReactNode;
 }
 
 export function ChallengeTracker({
-	leagues,
-	guides,
-	defaultLeagueId,
+	league: currentLeague,
+	guide: currentGuide,
+	leagueOptions,
+	homeHref,
+	fallback,
 }: ChallengeTrackerProps) {
-	const {
-		currentLeagueId,
-		currentLeague,
-		currentGuide,
-		setLeague,
-		availableLeagues,
-	} = useLeague(leagues, guides, defaultLeagueId);
+	const router = useRouter();
+	const setLeague = useCallback(
+		(id: string) => {
+			const option = leagueOptions.find((o) => o.id === id);
+			if (option) router.push(option.href);
+		},
+		[leagueOptions, router],
+	);
 
 	const { user, isLoggedIn, loginGithub, loginPoe, loginDev, logout } =
 		useAuth();
@@ -92,14 +114,28 @@ export function ChallengeTracker({
 			const encoded = hash.slice("#import=".length);
 			try {
 				const decoded = decodeURIComponent(encoded);
-				setImportData(decoded);
-				// Clean up hash
-				history.replaceState(null, "", window.location.pathname);
+				const target = importTarget(
+					payloadLeagueId(decoded),
+					currentLeague.id,
+					leagueOptions,
+				);
+				if (target.kind === "other") {
+					router.replace(`${target.href}${hash}`);
+					return;
+				}
+				if (target.kind === "current") setImportData(decoded);
+				setTimeout(() =>
+					history.replaceState(
+						null,
+						"",
+						window.location.pathname + window.location.search,
+					),
+				);
 			} catch {
 				// Invalid import data
 			}
 		}
-	}, []);
+	}, [currentLeague.id, leagueOptions, router]);
 
 	const handleConfirmImport = useCallback(() => {
 		if (!importData) return;
@@ -120,21 +156,16 @@ export function ChallengeTracker({
 	}, []);
 
 	if (!isLoaded) {
-		return (
-			<div className="flex min-h-screen items-center justify-center">
-				<div className="font-heading text-poe-gold-light text-xl">
-					Loading...
-				</div>
-			</div>
-		);
+		return fallback;
 	}
 
 	return (
 		<main className="mx-auto max-w-4xl px-4 py-8">
 			<div className={`${styles.panel} rounded-lg overflow-hidden`}>
 				<Header
-					currentLeagueId={currentLeagueId}
-					leagues={availableLeagues}
+					league={currentLeague}
+					homeHref={homeHref}
+					leagues={leagueOptions}
 					onLeagueChange={setLeague}
 					user={user}
 					onLoginGithub={loginGithub}

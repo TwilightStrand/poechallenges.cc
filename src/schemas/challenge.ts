@@ -27,8 +27,11 @@ const RewardSchema = v.object({
 	type: v.picklist(["armor", "trophy"]),
 });
 
+const GameSchema = v.picklist(["poe1", "poe2"]);
+
 const LeagueSchema = v.object({
 	id: v.string(),
+	game: GameSchema,
 	name: v.string(),
 	// poe.ninja's league name, which is often the short form ("Allflame" for
 	// "Curse of the Allflame") and is case-sensitive. Only needed when it
@@ -44,12 +47,14 @@ const LeagueSchema = v.object({
 export type Subtask = v.InferOutput<typeof SubtaskSchema>;
 export type ChallengeType = v.InferOutput<typeof ChallengeTypeSchema>;
 export type Challenge = v.InferOutput<typeof ChallengeSchema>;
+export type Game = v.InferOutput<typeof GameSchema>;
 export type Reward = v.InferOutput<typeof RewardSchema>;
 export type League = v.InferOutput<typeof LeagueSchema>;
 
 export {
 	ChallengeSchema,
 	ChallengeTypeSchema,
+	GameSchema,
 	LeagueSchema,
 	RewardSchema,
 	SubtaskSchema,

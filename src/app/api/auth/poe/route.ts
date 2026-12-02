@@ -1,9 +1,10 @@
 import { CodeChallengeMethod } from "arctic";
 import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { generateCodeVerifier, generateState, poe } from "@/lib/auth";
+import { RETURN_TO_COOKIE, requestedReturnPath } from "@/lib/return-to";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
 	if (!poe) {
 		return NextResponse.json(
 			{ error: "PoE OAuth not configured. Waiting for GGG approval." },
@@ -31,6 +32,14 @@ export async function GET() {
 		maxAge: 60 * 10,
 	});
 	cookieStore.set("poe_code_verifier", codeVerifier, {
+		httpOnly: true,
+		secure: process.env.NODE_ENV === "production",
+		sameSite: "lax",
+		path: "/",
+		maxAge: 60 * 10,
+	});
+
+	cookieStore.set(RETURN_TO_COOKIE, requestedReturnPath(request), {
 		httpOnly: true,
 		secure: process.env.NODE_ENV === "production",
 		sameSite: "lax",

@@ -2,6 +2,7 @@ import type { League } from "@/schemas";
 
 export const covensLeague: League = {
 	id: "coven",
+	game: "poe1",
 	name: "Covens of Umbra",
 	ninjaLeague: "Covens",
 	version: "3.30",

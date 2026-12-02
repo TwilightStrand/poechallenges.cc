@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
+import { safeReturnPath } from "@/data/leagues";
 import {
 	createSession,
 	findOrCreateUser,
@@ -8,6 +9,7 @@ import {
 	sessionCookieOptions,
 } from "@/lib/auth";
 import { redirectTo } from "@/lib/redirect";
+import { RETURN_TO_COOKIE } from "@/lib/return-to";
 
 export async function GET(request: NextRequest) {
 	if (!github) {
@@ -45,14 +47,16 @@ export async function GET(request: NextRequest) {
 
 		const session = await createSession(user.id);
 
+		const returnPath = safeReturnPath(cookieStore.get(RETURN_TO_COOKIE)?.value);
 		cookieStore.delete("github_oauth_state");
+		cookieStore.delete(RETURN_TO_COOKIE);
 		cookieStore.set(
 			SESSION_COOKIE_NAME,
 			session.token,
 			sessionCookieOptions(session.expiresAt),
 		);
 
-		return redirectTo("/");
+		return redirectTo(returnPath);
 	} catch {
 		return redirectTo("/?error=auth_failed");
 	}

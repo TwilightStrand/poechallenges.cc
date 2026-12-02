@@ -25,15 +25,15 @@ export function useAuth() {
 	}, []);
 
 	const loginGithub = useCallback(() => {
-		window.location.href = "/api/auth/github";
+		window.location.href = `/api/auth/github?returnTo=${encodeURIComponent(window.location.pathname)}`;
 	}, []);
 
 	const loginPoe = useCallback(() => {
-		window.location.href = "/api/auth/poe";
+		window.location.href = `/api/auth/poe?returnTo=${encodeURIComponent(window.location.pathname)}`;
 	}, []);
 
 	const loginDev = useCallback((account?: string) => {
-		window.location.href = `/api/auth/dev-login?account=${encodeURIComponent(account ?? "DevUser#1234")}`;
+		window.location.href = `/api/auth/dev-login?account=${encodeURIComponent(account ?? "DevUser#1234")}&returnTo=${encodeURIComponent(window.location.pathname)}`;
 	}, []);
 
 	const logout = useCallback(async () => {

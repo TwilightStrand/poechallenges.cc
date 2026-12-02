@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
+import { safeReturnPath } from "@/data/leagues";
 import {
 	createSession,
 	findOrCreateUser,
@@ -11,6 +12,7 @@ import {
 } from "@/lib/auth";
 import { poeUserAgent } from "@/lib/poe-api";
 import { redirectTo } from "@/lib/redirect";
+import { RETURN_TO_COOKIE } from "@/lib/return-to";
 
 export async function GET(request: NextRequest) {
 	if (!poe) {
@@ -31,6 +33,8 @@ export async function GET(request: NextRequest) {
 	if (!code || !state || state !== storedState || !codeVerifier) {
 		return redirectTo("/?error=auth_failed");
 	}
+
+	const returnPath = safeReturnPath(cookieStore.get(RETURN_TO_COOKIE)?.value);
 
 	try {
 		const tokens = await poe.validateAuthorizationCode(
@@ -63,7 +67,8 @@ export async function GET(request: NextRequest) {
 				);
 				cookieStore.delete("poe_oauth_state");
 				cookieStore.delete("poe_code_verifier");
-				return redirectTo("/?linked=poe");
+				cookieStore.delete(RETURN_TO_COOKIE);
+				return redirectTo(`${returnPath}?linked=poe`);
 			}
 		}
 
@@ -77,13 +82,14 @@ export async function GET(request: NextRequest) {
 
 		cookieStore.delete("poe_oauth_state");
 		cookieStore.delete("poe_code_verifier");
+		cookieStore.delete(RETURN_TO_COOKIE);
 		cookieStore.set(
 			SESSION_COOKIE_NAME,
 			session.token,
 			sessionCookieOptions(session.expiresAt),
 		);
 
-		return redirectTo("/");
+		return redirectTo(returnPath);
 	} catch {
 		return redirectTo("/?error=auth_failed");
 	}
