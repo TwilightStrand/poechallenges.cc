@@ -24,7 +24,7 @@ difficulty: easy
 category: early-game
 
 Guide prose goes here. Use **bold** for item and mechanic names.
-Refer to challenges by name, not number.
+Refer to challenges by name. A number alongside it is fine, e.g. "#40 Grand Goal Grind".
 
 ## Another Challenge
 difficulty: normal
@@ -52,7 +52,7 @@ Each section needs two required fields directly under the heading:
 
 ### Writing tips
 
-- Reference challenges and items by their **in-game name**, not by number.
+- Reference challenges and items by their **in-game name**. Challenge numbers are fine alongside the name.
 - Section headings must match the challenge name in the league data exactly; a mismatch fails the build.
 - Every challenge in the league needs a section; missing ones also fail the build.
 - A section you haven't written yet can be just `status: todo` under the heading, with no other fields or prose. It shows no guide on the site. Replace that line with the metadata fields when you fill it in.
