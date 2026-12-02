@@ -1,55 +1,134 @@
 "use client";
 
 import { useMemo } from "react";
+import {
+	computeImportDiff,
+	describeCounter,
+	describeRegression,
+	formatTimeAgo,
+	isEmptyDiff,
+} from "@/lib/import-diff";
+import type { ImportParseResult, PlayerProgress } from "@/schemas";
 
 interface ImportModalProps {
-	data: string;
+	result: ImportParseResult;
+	baseline: PlayerProgress;
+	leagueName: string;
 	onConfirm: () => void;
 	onCancel: () => void;
 }
 
-export function ImportModal({ data, onConfirm, onCancel }: ImportModalProps) {
-	const summary = useMemo(() => {
-		try {
-			const parsed = JSON.parse(data);
-			const completedCount =
-				parsed.challenges?.filter((c: { isComplete?: boolean }) => c.isComplete)
-					.length ?? 0;
-			const totalCount = parsed.challenges?.length ?? 0;
-			const accountName = parsed.accountName ?? "Unknown";
-			return { completedCount, totalCount, accountName, valid: true };
-		} catch {
-			return {
-				completedCount: 0,
-				totalCount: 0,
-				accountName: "",
-				valid: false,
-			};
-		}
-	}, [data]);
+function DiffSection({
+	title,
+	items,
+	tone = "text-poe-text-bright",
+}: {
+	title: string;
+	items: { key: string; label: string }[];
+	tone?: string;
+}) {
+	if (items.length === 0) return null;
+	return (
+		<div>
+			<h3 className="text-poe-gold text-xs uppercase tracking-wide mb-1">
+				{title} ({items.length})
+			</h3>
+			<ul className={`space-y-0.5 text-sm ${tone}`}>
+				{items.map((item) => (
+					<li key={item.key}>{item.label}</li>
+				))}
+			</ul>
+		</div>
+	);
+}
+
+export function ImportModal({
+	result,
+	baseline,
+	leagueName,
+	onConfirm,
+	onCancel,
+}: ImportModalProps) {
+	const diff = useMemo(
+		() => (result.ok ? computeImportDiff(baseline, result.payload) : null),
+		[result, baseline],
+	);
 
 	return (
-		<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
-			<div className="w-96 rounded border border-poe-border bg-poe-bg-card p-6 shadow-2xl">
+		<div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+			<div className="flex max-h-[90vh] w-full max-w-md flex-col rounded border border-poe-border bg-poe-bg-card p-6 shadow-2xl">
 				<h2 className="font-heading text-poe-gold-light text-lg mb-4">
 					Import Progress
 				</h2>
 
-				{summary.valid ? (
+				{result.ok && diff ? (
 					<>
-						<div className="space-y-2 text-sm text-poe-text">
+						<div className="space-y-1 text-sm text-poe-text">
 							<p>
 								Account:{" "}
 								<span className="text-poe-text-bright">
-									{summary.accountName}
+									{result.payload.accountName || "Unknown"}
 								</span>
+							</p>
+							<p>
+								League:{" "}
+								<span className="text-poe-text-bright">{leagueName}</span>
 							</p>
 							<p>
 								Challenges:{" "}
 								<span className="text-poe-text-bright">
-									{summary.completedCount} / {summary.totalCount} completed
+									{diff.completedBefore} → {diff.completedAfter} / {diff.total}{" "}
+									completed
 								</span>
 							</p>
+							<p>
+								Previous sync:{" "}
+								<span className="text-poe-text-bright">
+									{baseline.lastSynced
+										? formatTimeAgo(baseline.lastSynced)
+										: "unknown"}
+								</span>
+							</p>
+						</div>
+
+						<div className="mt-4 min-h-0 flex-1 space-y-3 overflow-y-auto border-t border-poe-border pt-3">
+							{isEmptyDiff(diff) ? (
+								<p className="text-sm text-poe-text-dim">
+									Nothing new compared to your current progress.
+								</p>
+							) : (
+								<>
+									<DiffSection
+										title="Newly completed"
+										items={diff.completedChallenges.map((c) => ({
+											key: String(c.challengeId),
+											label: c.name,
+										}))}
+									/>
+									<DiffSection
+										title="New subtasks"
+										items={diff.completedSubtasks.map((s) => ({
+											key: s.subtaskId,
+											label: `${s.challengeName}: ${s.name}`,
+										}))}
+									/>
+									<DiffSection
+										title="Counters up"
+										items={diff.counterIncreases.map((c) => ({
+											key: c.subtaskId ?? String(c.challengeId),
+											label: describeCounter(c),
+										}))}
+									/>
+									<DiffSection
+										title="Went backwards"
+										items={diff.regressions.map((r) => ({
+											key: `${r.kind}-${r.kind === "challenge" ? r.challengeId : (r.subtaskId ?? r.challengeId)}`,
+											label: describeRegression(r),
+										}))}
+										tone="text-poe-red"
+									/>
+								</>
+							)}
 						</div>
 
 						<div className="mt-6 flex gap-3">
@@ -72,7 +151,7 @@ export function ImportModal({ data, onConfirm, onCancel }: ImportModalProps) {
 				) : (
 					<>
 						<p className="text-poe-red text-sm">
-							Invalid import data. The bookmarklet may need to be updated.
+							{result.ok ? "Invalid import data." : result.error}
 						</p>
 						<button
 							type="button"

@@ -44,10 +44,16 @@ export function BookmarkletInfo() {
 								PoE Import
 							</a>
 						</li>
-						<li>2. Open your PoE challenges page</li>
-						<li>3. Click the bookmarklet</li>
-						<li>4. Your progress syncs automatically</li>
+						<li>
+							2. Click it on pathofexile.com while signed in. It takes you to
+							your challenges page; click it again there.
+						</li>
+						<li>3. It shows what changed since your last sync</li>
 					</ol>
+					<p className="text-xs text-poe-text-dim mb-3">
+						Added the bookmarklet before this version? Replace it with this one;
+						the old one no longer works.
+					</p>
 					<button
 						type="button"
 						onClick={() => setIsOpen(false)}

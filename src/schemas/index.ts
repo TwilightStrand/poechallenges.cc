@@ -25,7 +25,18 @@ export {
 	type TimeInvestment,
 	TimeInvestmentSchema,
 } from "./guide";
-
+export {
+	IMPORT_PAYLOAD_VERSION,
+	type ImportChallenge,
+	ImportChallengeSchema,
+	type ImportParseResult,
+	type ImportPayload,
+	ImportPayloadSchema,
+	type ImportSubtask,
+	ImportSubtaskSchema,
+	OUTDATED_BOOKMARKLET_MESSAGE,
+	parseImportPayload,
+} from "./import";
 export {
 	type ChallengeProgress,
 	ChallengeProgressSchema,
