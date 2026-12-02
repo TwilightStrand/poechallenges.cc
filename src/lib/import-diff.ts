@@ -73,10 +73,15 @@ export function applyImport(
 		lastSynced: options.lastSynced,
 		challenges: league.challenges.map((def, index) => {
 			const scraped = payload.challenges[index];
+			const scrapedCount = scraped?.completed ?? 0;
+			const pageSaysDone = scraped?.isComplete ?? false;
 			return recalculateChallenge(
 				{
 					challengeId: def.id,
-					completed: scraped?.completed ?? 0,
+					completed:
+						def.type === "counter" && pageSaysDone
+							? Math.max(scrapedCount, def.required)
+							: scrapedCount,
 					isComplete: false,
 					subtasks: def.subtasks.map((sub, si) => {
 						const s = scraped?.subtasks[si];
