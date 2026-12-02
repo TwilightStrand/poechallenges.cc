@@ -7,6 +7,7 @@ import type { Difficulty, TimeInvestment } from "@/schemas";
 interface DifficultyBadgeProps {
 	difficulty: Difficulty;
 	timeInvestment?: TimeInvestment;
+	tappable?: boolean;
 }
 
 const labels: Record<Difficulty, string> = {
@@ -72,8 +73,7 @@ const timeColorClasses: Record<TimeInvestment, string> = {
 	short: "bg-diff-easy/20 text-diff-easy border-diff-easy/40",
 	moderate: "bg-diff-normal/20 text-diff-normal border-diff-normal/40",
 	long: "bg-diff-hard/20 text-diff-hard border-diff-hard/40",
-	extreme:
-		"bg-diff-very-hard/20 text-diff-very-hard border-diff-very-hard/40",
+	extreme: "bg-diff-very-hard/20 text-diff-very-hard border-diff-very-hard/40",
 };
 
 const diffTextColor: Record<Difficulty, string> = {
@@ -119,19 +119,27 @@ function PopoverContent({
 		>
 			<div className="bg-poe-bg-dark border border-poe-border rounded-lg px-3 py-2 shadow-lg text-xs whitespace-nowrap">
 				<div className="flex items-center gap-2 mb-0.5">
-					<span className={`inline-block w-2 h-2 rounded-full ${diffDotColor[difficulty]}`} />
+					<span
+						className={`inline-block w-2 h-2 rounded-full ${diffDotColor[difficulty]}`}
+					/>
 					<span className={`font-medium ${diffTextColor[difficulty]}`}>
 						Difficulty: {labels[difficulty]}
 					</span>
 				</div>
-				<div className="text-poe-text-dim ml-4 mb-1.5">{descriptions[difficulty]}</div>
+				<div className="text-poe-text-dim ml-4 mb-1.5">
+					{descriptions[difficulty]}
+				</div>
 				<div className="flex items-center gap-2 mb-0.5">
-					<span className={`inline-block w-2 h-2 rounded-full ${timeDotColor[timeInvestment]}`} />
+					<span
+						className={`inline-block w-2 h-2 rounded-full ${timeDotColor[timeInvestment]}`}
+					/>
 					<span className={`font-medium ${timeTextColor[timeInvestment]}`}>
 						Time: {timeLabels[timeInvestment]}
 					</span>
 				</div>
-				<div className="text-poe-text-dim ml-4">{timeDescriptions[timeInvestment]}</div>
+				<div className="text-poe-text-dim ml-4">
+					{timeDescriptions[timeInvestment]}
+				</div>
 			</div>
 		</div>,
 		document.body,
@@ -141,11 +149,12 @@ function PopoverContent({
 export function DifficultyBadge({
 	difficulty,
 	timeInvestment,
+	tappable = false,
 }: DifficultyBadgeProps) {
 	const [showPopover, setShowPopover] = useState(false);
 	const [sticky, setSticky] = useState(false);
 	const [anchorRect, setAnchorRect] = useState<DOMRect | null>(null);
-	const ref = useRef<HTMLSpanElement>(null);
+	const ref = useRef<HTMLElement>(null);
 	const hideTimeout = useRef<ReturnType<typeof setTimeout>>(null);
 
 	const effectiveTime = timeInvestment ?? equivalentTime[difficulty];
@@ -166,18 +175,21 @@ export function DifficultyBadge({
 		hideTimeout.current = setTimeout(() => setShowPopover(false), 150);
 	}, [sticky]);
 
-	const toggle = useCallback((e: React.MouseEvent) => {
-		e.stopPropagation();
-		updateRect();
-		setSticky((prev) => {
-			if (prev) {
-				setShowPopover(false);
-				return false;
-			}
-			setShowPopover(true);
-			return true;
-		});
-	}, [updateRect]);
+	const toggle = useCallback(
+		(e: React.MouseEvent<HTMLButtonElement>) => {
+			e.stopPropagation();
+			updateRect();
+			setSticky((prev) => {
+				if (prev) {
+					setShowPopover(false);
+					return false;
+				}
+				setShowPopover(true);
+				return true;
+			});
+		},
+		[updateRect],
+	);
 
 	useEffect(() => {
 		if (!sticky) return;
@@ -210,22 +222,45 @@ export function DifficultyBadge({
 		</span>
 	);
 
+	const popover = showPopover && anchorRect && (
+		<PopoverContent
+			difficulty={difficulty}
+			timeInvestment={effectiveTime}
+			anchorRect={anchorRect}
+		/>
+	);
+
+	if (tappable) {
+		return (
+			<button
+				type="button"
+				ref={(el) => {
+					ref.current = el;
+				}}
+				aria-expanded={showPopover}
+				className="relative inline-flex cursor-pointer"
+				onMouseEnter={show}
+				onMouseLeave={hide}
+				onClick={toggle}
+			>
+				{pill}
+				{popover}
+			</button>
+		);
+	}
+
 	return (
+		// biome-ignore lint/a11y/noStaticElementInteractions: hover preview inside the card's header button, where a nested button is invalid; the tappable variant is the real control
 		<span
-			ref={ref}
+			ref={(el) => {
+				ref.current = el;
+			}}
 			className="relative inline-flex cursor-default"
 			onMouseEnter={show}
 			onMouseLeave={hide}
-			onClick={toggle}
 		>
 			{pill}
-			{showPopover && anchorRect && (
-				<PopoverContent
-					difficulty={difficulty}
-					timeInvestment={effectiveTime}
-					anchorRect={anchorRect}
-				/>
-			)}
+			{popover}
 		</span>
 	);
 }
