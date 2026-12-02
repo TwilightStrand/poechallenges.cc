@@ -11,9 +11,11 @@ const markdownComponents: Components = {
 export function LeagueOverview({
 	league,
 	guide,
+	homeHref,
 }: {
 	league: League;
 	guide?: LeagueGuide;
+	homeHref: string;
 }) {
 	const tipsById = new Map(
 		guide?.challenges.map((g) => [g.challengeId, g.tips]) ?? [],
@@ -25,7 +27,7 @@ export function LeagueOverview({
 				<header
 					className={`${headerStyles.header} px-4 py-4 sm:px-6 sm:py-5 rounded-t-lg`}
 				>
-					<LeagueTitle league={league} />
+					<LeagueTitle league={league} homeHref={homeHref} />
 				</header>
 
 				<div className={styles.separator} />

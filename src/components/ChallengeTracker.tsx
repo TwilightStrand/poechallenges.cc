@@ -12,6 +12,7 @@ import * as v from "valibot";
 import { useAuth } from "@/hooks/useAuth";
 import { type FilteredChallenge, useFilters } from "@/hooks/useFilters";
 import { useProgress } from "@/hooks/useProgress";
+import { importTarget, type LeagueOption } from "@/lib/league-routes";
 import type { ChallengeGuide, League, LeagueGuide } from "@/schemas";
 import { PlayerProgressSchema } from "@/schemas";
 import { BookmarkletInfo } from "./BookmarkletInfo";
@@ -24,16 +25,21 @@ import { Header } from "./Header";
 import { ImportModal } from "./ImportModal";
 import { OverallProgress } from "./OverallProgress";
 
-export interface LeagueOption {
-	id: string;
-	name: string;
-	href: string;
+function payloadLeagueId(json: string): string | undefined {
+	const parsed: unknown = JSON.parse(json);
+	return typeof parsed === "object" &&
+		parsed !== null &&
+		"leagueId" in parsed &&
+		typeof parsed.leagueId === "string"
+		? parsed.leagueId
+		: undefined;
 }
 
 interface ChallengeTrackerProps {
 	league: League;
 	guide?: LeagueGuide;
 	leagueOptions: LeagueOption[];
+	homeHref: string;
 	fallback: ReactNode;
 }
 
@@ -41,6 +47,7 @@ export function ChallengeTracker({
 	league: currentLeague,
 	guide: currentGuide,
 	leagueOptions,
+	homeHref,
 	fallback,
 }: ChallengeTrackerProps) {
 	const router = useRouter();
@@ -107,14 +114,23 @@ export function ChallengeTracker({
 			const encoded = hash.slice("#import=".length);
 			try {
 				const decoded = decodeURIComponent(encoded);
-				setImportData(decoded);
+				const target = importTarget(
+					payloadLeagueId(decoded),
+					currentLeague.id,
+					leagueOptions,
+				);
+				if (target.kind === "other") {
+					router.replace(`${target.href}${hash}`);
+					return;
+				}
+				if (target.kind === "current") setImportData(decoded);
 				// Clean up hash
 				history.replaceState(null, "", window.location.pathname);
 			} catch {
 				// Invalid import data
 			}
 		}
-	}, []);
+	}, [currentLeague.id, leagueOptions, router]);
 
 	const handleConfirmImport = useCallback(() => {
 		if (!importData) return;
@@ -143,6 +159,7 @@ export function ChallengeTracker({
 			<div className={`${styles.panel} rounded-lg overflow-hidden`}>
 				<Header
 					league={currentLeague}
+					homeHref={homeHref}
 					leagues={leagueOptions}
 					onLeagueChange={setLeague}
 					user={user}

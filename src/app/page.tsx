@@ -1,7 +1,7 @@
-import { permanentRedirect } from "next/navigation";
-import { defaultLeague } from "@/data/leagues";
-import { leaguePath } from "@/lib/league-routes";
+import { redirectToDefaultLeague } from "@/lib/default-league-redirect";
+
+export const dynamic = "force-dynamic";
 
 export default function HomePage() {
-	permanentRedirect(leaguePath(defaultLeague));
+	redirectToDefaultLeague();
 }

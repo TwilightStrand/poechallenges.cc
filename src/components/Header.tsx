@@ -13,6 +13,7 @@ interface User {
 
 interface HeaderProps {
 	league: League;
+	homeHref: string;
 	leagues: { id: string; name: string }[];
 	onLeagueChange: (id: string) => void;
 	user: User | null;
@@ -24,6 +25,7 @@ interface HeaderProps {
 
 export function Header({
 	league,
+	homeHref,
 	leagues,
 	onLeagueChange,
 	user,
@@ -41,7 +43,7 @@ export function Header({
 			className={`${styles.header} px-4 py-4 sm:px-6 sm:py-5 rounded-t-lg`}
 		>
 			<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-				<LeagueTitle league={league} />
+				<LeagueTitle league={league} homeHref={homeHref} />
 
 				<div className="flex items-center gap-2 sm:gap-3">
 					{/* League selector */}

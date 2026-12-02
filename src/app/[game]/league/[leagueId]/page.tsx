@@ -4,7 +4,12 @@ import { ChallengeTracker } from "@/components/ChallengeTracker";
 import { LeagueOverview } from "@/components/LeagueOverview";
 import { ShaderBackground } from "@/components/ShaderBackground";
 import { guides as staticGuides } from "@/data/guides";
-import { findLeague, leagues, leaguesNewestFirst } from "@/data/leagues";
+import {
+	defaultLeague,
+	findLeague,
+	leagues,
+	leaguesNewestFirst,
+} from "@/data/leagues";
 import { loadGuides } from "@/lib/guides-content";
 import { gameNames, leaguePath } from "@/lib/league-routes";
 import { subpageMetadata } from "@/lib/site-metadata";
@@ -48,6 +53,7 @@ export async function generateMetadata({
 export default async function LeaguePage({ params }: LeaguePageProps) {
 	const league = await resolveLeague(params);
 	const guide = loadGuides(leagues, staticGuides)[league.id];
+	const homeHref = leaguePath(defaultLeague);
 	const leagueOptions = leaguesNewestFirst().map((l) => ({
 		id: l.id,
 		name: `${l.name} (${l.version})`,
@@ -61,7 +67,10 @@ export default async function LeaguePage({ params }: LeaguePageProps) {
 				league={league}
 				guide={guide}
 				leagueOptions={leagueOptions}
-				fallback={<LeagueOverview league={league} guide={guide} />}
+				homeHref={homeHref}
+				fallback={
+					<LeagueOverview league={league} guide={guide} homeHref={homeHref} />
+				}
 			/>
 		</>
 	);
